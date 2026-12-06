@@ -117,25 +117,39 @@
     }
 
 
+   /* MESSAGE BOARD */
+
     #message-board {
       margin-top: 3em;
     }
 
     #comments-list {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: 1fr;
       border-top: 1px solid #0048FF;
       border-left: 1px solid #0048FF;
     }
 
+        
     .board-message {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr);
+      gap: 1.2em;
       margin: 0;
       padding: 1.2em;
+      border: none;
       border-right: 1px solid #0048FF;
       border-bottom: 1px solid #0048FF;
-      background-color: #ffffff33;
-      overflow-wrap: anywhere;
       box-sizing: border-box;
+      overflow-wrap: anywhere;
+    }
+
+    .board-message:nth-child(odd) {
+      background-color: #ffffff33;
+    }
+
+    .board-message:nth-child(even) {
+      background-color: transparent;
     }
 
     .board-message-name {
@@ -151,16 +165,10 @@
     }
 
     .board-message-text {
-      margin-top: 1em;
       white-space: pre-wrap;
       line-height: 1.5;
     }
 
-    @media (max-width: 600px) {
-      #comments-list {
-        grid-template-columns: 1fr;
-      }
-    }
 
   </style>
 </head>
@@ -293,8 +301,13 @@
         textElement.className = "board-message-text";
         textElement.textContent = comment.message;
 
-        messageElement.appendChild(nameElement);
-        messageElement.appendChild(dateElement);
+        const infoElement = document.createElement("div");
+        infoElement.className = "board-message-info";
+
+        infoElement.appendChild(nameElement);
+        infoElement.appendChild(dateElement);
+
+        messageElement.appendChild(infoElement);
         messageElement.appendChild(textElement);
 
         commentsList.appendChild(messageElement);
