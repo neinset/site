@@ -129,13 +129,13 @@
       border: 1px solid #0048FF;
       background-color: #0048FF;
       color: white;
-      font-weight: bold;
+      font-weight: normal;
       cursor: pointer;
       font-size: 14px;
     }
 
     .mailing-list button:hover {
-      background-color: #0035c4;
+      background-color: #ff00ff;
     }
 
     .mailing-list-note {
@@ -152,6 +152,14 @@
       margin-top: 0.8em;
       font-size: 13px;
     }
+
+    .mailing-list input:focus {
+      outline: 2px solid #ff00ff;
+      outline-offset: 0;
+      border-color: #0048FF;
+      border-radius: 0;
+    }
+
 
   </style>
 </head>
@@ -244,7 +252,6 @@
 
 
   </div>
-
   
   <!-- mailing list signup -->
   <div class="mailing-list">
@@ -256,7 +263,7 @@
         type="email"
         id="mailing-list-email"
         name="email"
-        placeholder="Your email address"
+        placeholder="[your email address]"
         autocomplete="email"
         required
       >
@@ -297,7 +304,7 @@
           throw new Error(result.message || "Unable to subscribe.");
         }
 
-        message.textContent = "Thank you! Your email has been added!";
+        message.textContent = "Your email has been added.";
         form.reset();
 
       } catch (error) {
