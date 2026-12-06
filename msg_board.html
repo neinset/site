@@ -295,7 +295,12 @@
 
         dateElement.textContent = isNaN(timestamp.getTime())
           ? comment.posted_at
-          : timestamp.toLocaleString();
+          : timestamp.toLocaleDateString() + " " +
+            timestamp.toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: false
+            });
 
         const textElement = document.createElement("div");
         textElement.className = "board-message-text";
