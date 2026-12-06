@@ -1,0 +1,268 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>The Grief Complex - Phase 3 (Scroll)</title>
+  <link rel="icon" href="/favicon.png">
+
+  <style>
+    body {
+      background-color: #27070e;
+      color: #ab7e47;
+      font-family: sans-serif;
+      margin: 0;
+    }
+
+    header h1 {
+      color: #cc9757;
+    }
+
+    header, nav {
+      background-color: #ffffff11;
+      padding: 0.5em 1em;
+    }
+
+    nav {
+      display: flex;
+      gap: 1em;
+      flex-wrap: wrap;
+    }
+
+    nav a {
+      color: #cc9757;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    nav a.active {
+      text-decoration: underline;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1.5em;
+    }
+
+    /* PAGE SELECTOR */
+
+    .page-navigation {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.7em;
+      padding: 0.8em;
+      background-color: #27070eee;
+      border-bottom: 1px solid #ab7e47;
+    }
+
+    .page-navigation label {
+      color: #cc9757;
+      font-weight: bold;
+    }
+
+    .page-navigation select {
+      padding: 0.5em;
+      border: 1px solid #ab7e47;
+      border-radius: 0;
+      background-color: #ffffff11;
+      color: #cc9757;
+      font-family: sans-serif;
+      font-size: 14px;
+    }
+
+    .page-navigation select:focus {
+      outline: 2px solid #ff00ff;
+      outline-offset: 0;
+    }
+
+    .page-navigation option {
+      background-color: #27070e;
+      color: #cc9757;
+    }
+
+    /* COMIC PAGES */
+
+    .comic-page {
+      margin: 0 auto 2em auto;
+      text-align: center;
+      scroll-margin-top: 5em;
+    }
+
+    .comic-page-number {
+      margin-bottom: 0.5em;
+      color: #cc9757;
+      font-size: 0.85em;
+      font-weight: bold;
+    }
+
+    .comic-page img {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0 auto;
+    }
+
+    .comic-page a {
+      display: block;
+    }
+
+    @media (max-width: 600px) {
+      main {
+        padding: 1em 0.5em;
+      }
+
+      .comic-page {
+        margin-bottom: 1.5em;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>The Grief Complex: Phase 3</h1>
+</header>
+
+<nav>
+  <a href="/">Home</a>
+  <a href="/grief-complex/" class="active">The Grief Complex</a>
+  <a href="/grief-complex/assets.html">Assets</a>
+  <a href="/grief-complex/boards.html">Boards</a>
+</nav>
+
+<div class="page-navigation">
+  <label for="page-select">Jump to page:</label>
+  <select id="page-select">
+    <option value="">Select a page...</option>
+  </select>
+</div>
+
+<main>
+  <div id="comic-container"></div>
+</main>
+
+<script>
+  const maxPages = 105;
+  const basePath = "/images/phase-3/";
+
+  const container = document.getElementById("comic-container");
+  const selectEl = document.getElementById("page-select");
+
+  // ==========================================
+  // CREATE ALL COMIC PAGES
+  // ==========================================
+
+  for (let i = 1; i <= maxPages; i++) {
+
+    const pageSection = document.createElement("section");
+    pageSection.className = "comic-page";
+    pageSection.id = `page-${i}`;
+
+    const pageNumber = document.createElement("div");
+    pageNumber.className = "comic-page-number";
+    pageNumber.textContent = `PAGE ${i}`;
+
+    const imageLink = document.createElement("a");
+
+    const image = document.createElement("img");
+    const imagePath = `${basePath}phase_3_${i}.png`;
+
+    image.src = imagePath;
+    image.alt = `The Grief Complex - Phase 3 - Page ${i}`;
+    image.decoding = "async";
+    image.loading = i <= 2 ? "eager" : "lazy";
+
+    imageLink.href = imagePath;
+    imageLink.target = "_blank";
+    imageLink.rel = "noopener";
+
+    imageLink.appendChild(image);
+
+    pageSection.appendChild(pageNumber);
+    pageSection.appendChild(imageLink);
+
+    container.appendChild(pageSection);
+
+    // Add page to dropdown
+    const option = document.createElement("option");
+    option.value = i;
+    option.textContent = `Page ${i}`;
+    selectEl.appendChild(option);
+  }
+
+  // ==========================================
+  // JUMP TO SELECTED PAGE
+  // ==========================================
+
+  selectEl.addEventListener("change", () => {
+    const page = selectEl.value;
+
+    if (page) {
+      window.location.hash = `page-${page}`;
+    }
+  });
+
+  // ==========================================
+  // UPDATE URL WHILE SCROLLING
+  // ==========================================
+
+  const pageSections = document.querySelectorAll(".comic-page");
+
+  const observer = new IntersectionObserver((entries) => {
+
+    const visiblePages = [...entries]
+      .filter(entry => entry.isIntersecting)
+      .sort((a, b) =>
+        a.boundingClientRect.top - b.boundingClientRect.top
+      );
+
+    if (visiblePages.length > 0) {
+      const pageId = visiblePages[0].target.id;
+      const pageNumber = pageId.replace("page-", "");
+
+      history.replaceState(null, "", `#${pageId}`);
+      selectEl.value = pageNumber;
+    }
+
+  }, {
+    rootMargin: "-20% 0px -65% 0px",
+    threshold: 0
+  });
+
+  pageSections.forEach(section => {
+    observer.observe(section);
+  });
+
+  // ==========================================
+  // OPEN DIRECT LINKS TO SPECIFIC PAGES
+  // ==========================================
+
+  function openHashPage() {
+    const match = window.location.hash.match(/^#page-(\d+)$/);
+
+    if (match) {
+      const page = parseInt(match[1]);
+
+      if (page >= 1 && page <= maxPages) {
+        selectEl.value = page;
+
+        document.getElementById(`page-${page}`)
+          .scrollIntoView();
+      }
+    }
+  }
+
+  window.addEventListener("load", openHashPage);
+  window.addEventListener("hashchange", openHashPage);
+
+</script>
+
+</body>
+</html>

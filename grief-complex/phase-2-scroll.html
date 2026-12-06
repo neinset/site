@@ -1,0 +1,211 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>The Grief Complex - Phase 2 (Scroll)</title>
+  <link rel="icon" href="/favicon.png">
+
+  <style>
+    body {
+      background-color: #ffd2a1;
+      font-family: sans-serif;
+      margin: 0;
+    }
+
+    header h1 {
+      color: #1a40ff;
+    }
+
+    header, nav {
+      background-color: #ff704065;
+      padding: 0.5em 1em;
+    }
+
+    nav {
+      display: flex;
+      gap: 1em;
+    }
+
+    nav a {
+      color: #0048FF;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    nav a.active {
+      text-decoration: underline;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    .scroll-controls {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.75em;
+      padding: 1em;
+      margin: 0 auto 2em;
+      background-color: #ffd2a1ee;
+      border-bottom: 1px solid #ff7040;
+    }
+
+    .scroll-controls select {
+      padding: 0.4em;
+      font-size: 1em;
+    }
+
+    .comic-page {
+      margin: 0 auto 3em;
+      text-align: center;
+      scroll-margin-top: 5em;
+    }
+
+    .page-label {
+      color: #1a40ff;
+      font-weight: bold;
+      margin-bottom: 0.75em;
+    }
+
+    .comic-page img {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 600px) {
+      main {
+        padding: 1rem 0.5rem;
+      }
+
+      .comic-page {
+        margin-bottom: 2em;
+      }
+
+      .scroll-controls {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>The Grief Complex: Phase 2</h1>
+</header>
+
+<nav>
+  <a href="/">Home</a>
+  <a href="/grief-complex/" class="active">The Grief Complex</a>
+  <a href="/grief-complex/assets.html">Assets</a>
+  <a href="/grief-complex/boards.html">Boards</a>
+</nav>
+
+<main>
+
+  <div class="scroll-controls">
+    <label for="page-select">Jump to page:</label>
+    <select id="page-select"></select>
+  </div>
+
+  <div id="comic-pages"></div>
+
+</main>
+
+<script>
+  const maxPages = 56;
+  const basePath = "/images/phase-2/";
+
+  const pagesContainer = document.getElementById("comic-pages");
+  const selectEl = document.getElementById("page-select");
+
+  // Create all pages.
+  for (let i = 0; i <= maxPages; i++) {
+    const pageNumber = i + 1;
+
+    const section = document.createElement("section");
+    section.className = "comic-page";
+    section.id = `page-${pageNumber}`;
+
+    const label = document.createElement("div");
+    label.className = "page-label";
+    label.textContent = `Page ${pageNumber}`;
+
+    const image = document.createElement("img");
+    image.src = `${basePath}phase 2_1_${i}.png`;
+    image.alt = `The Grief Complex - Phase 2, Page ${pageNumber}`;
+    image.loading = i < 2 ? "eager" : "lazy";
+    image.decoding = "async";
+
+    section.appendChild(label);
+    section.appendChild(image);
+    pagesContainer.appendChild(section);
+
+    // Add the page to the dropdown.
+    const option = document.createElement("option");
+    option.value = pageNumber;
+    option.textContent = `Page ${pageNumber}`;
+    selectEl.appendChild(option);
+  }
+
+  // Jump to a selected page.
+  selectEl.addEventListener("change", () => {
+    const target = document.getElementById(`page-${selectEl.value}`);
+
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth" });
+      history.replaceState(null, "", `#page-${selectEl.value}`);
+    }
+  });
+
+  // Update the URL and dropdown as the reader scrolls.
+  const observer = new IntersectionObserver((entries) => {
+    const visible = entries
+      .filter(entry => entry.isIntersecting)
+      .sort((a, b) =>
+        a.boundingClientRect.top - b.boundingClientRect.top
+      );
+
+    if (visible.length > 0) {
+      const currentPage = visible[0].target.id;
+      history.replaceState(null, "", `#${currentPage}`);
+      selectEl.value = currentPage.replace("page-", "");
+    }
+  }, {
+    rootMargin: "-15% 0px -70% 0px",
+    threshold: 0
+  });
+
+  document.querySelectorAll(".comic-page").forEach(section => {
+    observer.observe(section);
+  });
+
+  // Open a directly linked page when the page loads.
+  function openHashPage() {
+    const match = window.location.hash.match(/^#page-(\d+)$/);
+
+    if (match) {
+      const target = document.getElementById(`page-${match[1]}`);
+
+      if (target) {
+        target.scrollIntoView();
+        selectEl.value = match[1];
+      }
+    }
+  }
+
+  window.addEventListener("load", openHashPage);
+</script>
+
+</body>
+</html>
