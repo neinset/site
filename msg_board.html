@@ -116,16 +116,26 @@
       font-weight: normal;
     }
 
+
     #message-board {
       margin-top: 3em;
     }
 
+    #comments-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid #0048FF;
+      border-left: 1px solid #0048FF;
+    }
+
     .board-message {
-      margin: 1.5em 0;
+      margin: 0;
       padding: 1.2em;
+      border-right: 1px solid #0048FF;
+      border-bottom: 1px solid #0048FF;
       background-color: #ffffff33;
-      border-left: 3px solid #0048FF;
       overflow-wrap: anywhere;
+      box-sizing: border-box;
     }
 
     .board-message-name {
@@ -146,9 +156,12 @@
       line-height: 1.5;
     }
 
-    #comments-status {
-      font-style: normal;
+    @media (max-width: 600px) {
+      #comments-list {
+        grid-template-columns: 1fr;
+      }
     }
+
   </style>
 </head>
 
