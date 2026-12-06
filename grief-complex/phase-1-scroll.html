@@ -44,6 +44,7 @@
       padding: 2rem 1.5rem;
     }
 
+    /* Floating jump button */
     .jump-widget {
       position: fixed;
       right: 1em;
@@ -63,6 +64,8 @@
       font-weight: bold;
       font-size: 0.9em;
       cursor: pointer;
+      min-height: 44px;
+      touch-action: manipulation;
     }
 
     .jump-panel {
@@ -70,7 +73,8 @@
       padding: 0.8em;
       background: #1623d3;
       border: 1px solid #1623d3;
-       color: white;
+      color: white;
+      touch-action: pan-y;
     }
 
     .jump-panel.open {
@@ -85,7 +89,53 @@
       background: white;
     }
 
+    /* Comic pages */
+    .comic-page {
+      position: relative;
+      margin: 0 auto 3em;
+      text-align: center;
+      scroll-margin-top: 5em;
+    }
+
+    .page-label {
+      position: absolute;
+      right: calc(100% + 0.5em);
+      top: 0;
+      width: 65px;
+      color: #1623d3;
+      font-weight: bold;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .comic-page img {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0 auto;
+    }
+
+    /* Mobile adjustments */
     @media (max-width: 600px) {
+      main {
+        padding: 1rem 0.5rem;
+      }
+
+      .comic-page {
+        margin-bottom: 2em;
+      }
+
+      .page-label {
+          right: calc(100% + 0.3em);
+          left: auto;
+          top: 0;
+          width: 45px;
+          padding: 0;
+          background: none;
+          text-align: right;
+          font-size: 0.8em;
+        }
+
       .jump-widget {
         right: 0.5em;
         bottom: 0.5em;
@@ -96,40 +146,9 @@
       }
 
       .jump-panel select {
+        min-height: 44px;
+        width: 100%;
         max-width: min(180px, 65vw);
-      }
-    }
-
-    .comic-page {
-      margin: 0 auto 3em;
-      text-align: center;
-      scroll-margin-top: 5em;
-    }
-
-    .page-label {
-      color: #1623d3;
-      font-weight: bold;
-      margin-bottom: 0.75em;
-    }
-
-    .comic-page img {
-      display: block;
-      width: 100%;
-      height: auto;
-      margin: 0 auto;
-    }
-
-    @media (max-width: 600px) {
-      main {
-        padding: 1rem 0.5rem;
-      }
-
-      .comic-page {
-        margin-bottom: 2em;
-      }
-
-      .scroll-controls {
-        flex-wrap: wrap;
       }
     }
   </style>
@@ -176,6 +195,7 @@
   const jumpPanel = document.getElementById("jump-panel");
   const jumpToggle = document.getElementById("jump-toggle");
 
+  // Open and close the jump panel.
   jumpToggle.addEventListener("click", () => {
     jumpPanel.classList.toggle("open");
   });
@@ -184,7 +204,44 @@
     jumpPanel.classList.remove("open");
   }
 
-  // Create all pages.
+  // Close when clicking outside the jump widget.
+  document.addEventListener("click", (event) => {
+    const widget = document.querySelector(".jump-widget");
+
+    if (!widget.contains(event.target)) {
+      closeJumpPanel();
+    }
+  });
+
+  // Close with Escape.
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeJumpPanel();
+    }
+  });
+
+  // Swipe horizontally to dismiss the panel on touchscreens.
+  let touchStartX = 0;
+  let touchStartY = 0;
+
+  jumpPanel.addEventListener("touchstart", (event) => {
+    touchStartX = event.changedTouches[0].screenX;
+    touchStartY = event.changedTouches[0].screenY;
+  }, { passive: true });
+
+  jumpPanel.addEventListener("touchend", (event) => {
+    const touchEndX = event.changedTouches[0].screenX;
+    const touchEndY = event.changedTouches[0].screenY;
+
+    const deltaX = touchEndX - touchStartX;
+    const deltaY = touchEndY - touchStartY;
+
+    if (Math.abs(deltaX) > 60 && Math.abs(deltaX) > Math.abs(deltaY)) {
+      closeJumpPanel();
+    }
+  }, { passive: true });
+
+  // Create all comic pages and dropdown options.
   for (let i = 1; i <= maxPages; i++) {
     const section = document.createElement("section");
     section.className = "comic-page";
@@ -204,7 +261,6 @@
     section.appendChild(image);
     pagesContainer.appendChild(section);
 
-    // Add page to dropdown.
     const option = document.createElement("option");
     option.value = i;
     option.textContent = `Page ${i}`;
@@ -240,6 +296,7 @@
     threshold: 0
   });
 
+  // Start observing after all pages have been created.
   document.querySelectorAll(".comic-page").forEach(section => {
     observer.observe(section);
   });
