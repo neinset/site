@@ -46,7 +46,7 @@
       margin-top: 2em;
       padding: 1.5em;
       background-color: #ffffff33;
-      border: 1px solid #0048FF;
+      border: 0px solid #0048FF;
     }
 
     .message-form label {
@@ -97,6 +97,15 @@
       background-color: #ff00ff;
     }
 
+    .message-form button:focus,
+    .message-form button:focus-visible {
+      outline: 2px solid #ff00ff;
+      outline-offset: 0;
+      border: 1px solid #ff00ff;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
     .message-form button:disabled {
       opacity: 0.6;
       cursor: wait;
@@ -138,7 +147,7 @@
     }
 
     #comments-status {
-      font-style: italic;
+      font-style: normal;
     }
   </style>
 </head>
