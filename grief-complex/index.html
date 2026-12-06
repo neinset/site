@@ -90,6 +90,69 @@
       text-decoration: underline;
     }
 
+    /* MAIL! */
+    .mailing-list {
+      margin-top: 3em;
+      padding: 1.5em;
+      background-color: #ffffff33;
+      max-width: 420px;
+    }
+
+    .mailing-list-title {
+      color: #0048FF;
+      font-weight: bold;
+      margin-bottom: 0.5em;
+    }
+
+    .mailing-list p {
+      margin-bottom: 1em;
+    }
+
+    .mailing-list form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5em;
+    }
+
+    .mailing-list input {
+      flex: 1;
+      min-width: 180px;
+      padding: 0.65em;
+      border: 1px solid #0048FF;
+      background: #ffffff00;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+
+    .mailing-list button {
+      padding: 0.65em 1em;
+      border: 1px solid #0048FF;
+      background-color: #0048FF;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .mailing-list button:hover {
+      background-color: #0035c4;
+    }
+
+    .mailing-list-note {
+      margin-top: 0.8em;
+      font-size: 12px;
+    }
+
+    .mailing-list button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    #mailing-list-message {
+      margin-top: 0.8em;
+      font-size: 13px;
+    }
+
   </style>
 </head>
 <body>
@@ -180,6 +243,75 @@
     </div>
 
 
+  </div>
+
+  
+  <!-- mailing list signup -->
+  <div class="mailing-list">
+    <div class="mailing-list-title">THE GRIEF COMPLEX -- MAILING LIST</div>
+    <p>Input your email to be notified when new pages are posted.</p>
+
+    <form id="mailing-list-form">
+      <input
+        type="email"
+        id="mailing-list-email"
+        name="email"
+        placeholder="Your email address"
+        autocomplete="email"
+        required
+      >
+      <button type="submit">Subscribe</button>
+    </form>
+
+    <div id="mailing-list-message" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    document.getElementById("mailing-list-form").addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      const form = this;
+      const emailInput = document.getElementById("mailing-list-email");
+      const message = document.getElementById("mailing-list-message");
+      const button = form.querySelector("button");
+
+      button.disabled = true;
+      button.textContent = "Submitting...";
+      message.textContent = "";
+
+      try {
+        const response = await fetch(
+          "https://tgc-email-collector.ottiliere.workers.dev/",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ email: emailInput.value })
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Unable to subscribe.");
+        }
+
+        message.textContent = "Thank you! Your email has been added!";
+        form.reset();
+
+      } catch (error) {
+        message.textContent = error.message || "Something went wrong. Please try again.";
+      } finally {
+        button.disabled = false;
+        button.textContent = "Subscribe";
+      }
+    });
+  </script>
+
+    <!-- <div class="mailing-list-note">
+      Emails sent when new pages are posted. -->
+    </div>
   </div>
 </main>
 
