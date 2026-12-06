@@ -88,7 +88,7 @@
       border-radius: 0;
       background-color: #0048FF;
       color: white;
-      font-weight: bold;
+      font-weight: normal;
       font-size: 14px;
       cursor: pointer;
     }
@@ -104,7 +104,7 @@
 
     #form-status {
       margin-top: 1em;
-      font-weight: bold;
+      font-weight: normal;
     }
 
     #message-board {
@@ -159,28 +159,28 @@
 <main>
 
   <h2>Leave a Message</h2>
-  <p>Treat it like a guest book. Say what you want.</p>
+  <p>Treat it like a guest book, say what you want.</p>
 
   <section class="message-form">
 
     <form id="comment-form">
 
-      <label for="comment-name">Name</label>
+      <label for="comment-name">NAME</label>
       <input
         type="text"
         id="comment-name"
         name="name"
         maxlength="60"
-        placeholder="Your name"
+        placeholder="[your name]"
         required
       />
 
-      <label for="comment-message">Message</label>
+      <label for="comment-message">MESSAGE</label>
       <textarea
         id="comment-message"
         name="message"
         maxlength="2000"
-        placeholder="Write something..."
+        placeholder="[your message]"
         required
       ></textarea>
 
@@ -239,7 +239,7 @@
 
       if (data.comments.length === 0) {
         commentsStatus.textContent =
-          "No messages yet. Be the first to leave one!";
+          "No messages yet. Won't you be our first?";
         return;
       }
 
