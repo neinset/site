@@ -40,33 +40,75 @@
       text-decoration: underline;
     }
 
-    main {
+    /* Main reader layout: comic + reserved controls column */
+    main.reader-layout {
       max-width: 1100px;
       margin: 0 auto;
       padding: 1.5em;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 190px;
+      gap: 1.5rem;
+      align-items: start;
+      box-sizing: border-box;
     }
 
-    /* PAGE SELECTOR */
+    .reader-content {
+      min-width: 0;
+    }
 
-    .page-navigation {
+    /* Jump controls occupy their own column */
+    .reader-tools {
+      grid-column: 2;
+      grid-row: 1;
       position: sticky;
-      top: 0;
+      top: 1rem;
+      width: 100%;
       z-index: 10;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 0.7em;
-      padding: 0.8em;
-      background-color: #27070eee;
-      border-bottom: 1px solid #ab7e47;
     }
 
-    .page-navigation label {
+    .jump-widget {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5em;
+      width: 100%;
+    }
+
+    .jump-dismiss,
+    .jump-restore {
+      background: #27070e;
       color: #cc9757;
+      border: 1px solid #ab7e47;
+      cursor: pointer;
+      min-height: 44px;
+      touch-action: manipulation;
+    }
+
+    .jump-dismiss {
+      width: 44px;
+      font-size: 1.2em;
+    }
+
+    .jump-panel {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.8em;
+      background: #27070e;
+      border: 1px solid #ab7e47;
+      color: #cc9757;
+    }
+
+    .jump-panel label {
       font-weight: bold;
     }
 
-    .page-navigation select {
+    .jump-panel select {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      margin-top: 0.4em;
       padding: 0.5em;
       border: 1px solid #ab7e47;
       border-radius: 0;
@@ -74,31 +116,53 @@
       color: #cc9757;
       font-family: sans-serif;
       font-size: 14px;
+      min-height: 44px;
     }
 
-    .page-navigation select:focus {
+    .jump-panel select:focus {
       outline: 2px solid #ff00ff;
       outline-offset: 0;
     }
 
-    .page-navigation option {
+    .jump-panel option {
       background-color: #27070e;
       color: #cc9757;
     }
 
-    /* COMIC PAGES */
+    .jump-restore {
+      display: none;
+      width: 44px;
+      height: 44px;
+      font-size: 1.3em;
+    }
 
+    .jump-widget.hidden {
+      display: none;
+    }
+
+    .jump-restore.visible {
+      display: block;
+    }
+
+    /* Comic pages */
     .comic-page {
-      margin: 0 auto 2em auto;
+      position: relative;
+      width: calc(100% - 75px);
+      margin: 0 0 2em 75px;
       text-align: center;
-      scroll-margin-top: 5em;
+      scroll-margin-top: 2em;
     }
 
     .comic-page-number {
-      margin-bottom: 0.5em;
+      position: absolute;
+      right: calc(100% + 0.5em);
+      top: 0;
+      width: 65px;
       color: #cc9757;
       font-size: 0.85em;
       font-weight: bold;
+      text-align: right;
+      white-space: nowrap;
     }
 
     .comic-page img {
@@ -112,13 +176,48 @@
       display: block;
     }
 
-    @media (max-width: 600px) {
-      main {
+    /* Mobile layout */
+    @media (max-width: 700px) {
+      main.reader-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 1em;
         padding: 1em 0.5em;
       }
 
+      .reader-tools {
+        position: static;
+        width: 100%;
+        order: 0;
+      }
+
+      .reader-content {
+        width: 100%;
+      }
+
+      .jump-widget {
+        align-items: flex-end;
+      }
+
+      .jump-panel {
+        width: min(100%, 240px);
+      }
+
+      .jump-panel select {
+        width: 100%;
+        max-width: 100%;
+      }
+
       .comic-page {
-        margin-bottom: 1.5em;
+        width: calc(100% - 50px);
+        margin: 0 0 1.5em 50px;
+      }
+
+      .comic-page-number {
+        right: calc(100% + 0.3em);
+        width: 45px;
+        font-size: 0.8em;
+        text-align: right;
       }
     }
   </style>
@@ -137,15 +236,37 @@
   <a href="/grief-complex/boards.html">Boards</a>
 </nav>
 
-<div class="page-navigation">
-  <label for="page-select">Jump to page:</label>
-  <select id="page-select">
-    <option value="">Select a page...</option>
-  </select>
-</div>
+<main class="reader-layout">
 
-<main>
-  <div id="comic-container"></div>
+  <div class="reader-content">
+    <div id="comic-container"></div>
+  </div>
+
+  <aside class="reader-tools">
+
+    <div class="jump-widget" id="jump-widget">
+
+      <div class="jump-panel" id="jump-panel">
+        <label for="page-select">Jump to page:</label>
+        <select id="page-select">
+          <option value="">Select a page...</option>
+        </select>
+      </div>
+
+      <button class="jump-dismiss" id="jump-dismiss" type="button"
+        aria-label="Hide page controls">
+        ×
+      </button>
+
+    </div>
+
+    <button class="jump-restore" id="jump-restore" type="button"
+      aria-label="Show page controls">
+      ›
+    </button>
+
+  </aside>
+
 </main>
 
 <script>
@@ -155,10 +276,23 @@
   const container = document.getElementById("comic-container");
   const selectEl = document.getElementById("page-select");
 
-  // ==========================================
-  // CREATE ALL COMIC PAGES
-  // ==========================================
+  const jumpWidget = document.getElementById("jump-widget");
+  const jumpDismiss = document.getElementById("jump-dismiss");
+  const jumpRestore = document.getElementById("jump-restore");
 
+  // Hide the entire jump control.
+  jumpDismiss.addEventListener("click", () => {
+    jumpWidget.classList.add("hidden");
+    jumpRestore.classList.add("visible");
+  });
+
+  // Restore the jump control.
+  jumpRestore.addEventListener("click", () => {
+    jumpWidget.classList.remove("hidden");
+    jumpRestore.classList.remove("visible");
+  });
+
+  // Create all comic pages and dropdown options.
   for (let i = 1; i <= maxPages; i++) {
 
     const pageSection = document.createElement("section");
@@ -167,7 +301,7 @@
 
     const pageNumber = document.createElement("div");
     pageNumber.className = "comic-page-number";
-    pageNumber.textContent = `PAGE ${i}`;
+    pageNumber.textContent = `${i}`;
 
     const imageLink = document.createElement("a");
 
@@ -190,29 +324,28 @@
 
     container.appendChild(pageSection);
 
-    // Add page to dropdown
+    // Add page to dropdown.
     const option = document.createElement("option");
     option.value = i;
     option.textContent = `Page ${i}`;
     selectEl.appendChild(option);
   }
 
-  // ==========================================
-  // JUMP TO SELECTED PAGE
-  // ==========================================
-
+  // Jump to selected page.
   selectEl.addEventListener("change", () => {
     const page = selectEl.value;
 
     if (page) {
-      window.location.hash = `page-${page}`;
+      const target = document.getElementById(`page-${page}`);
+
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth" });
+        history.replaceState(null, "", `#page-${page}`);
+      }
     }
   });
 
-  // ==========================================
-  // UPDATE URL WHILE SCROLLING
-  // ==========================================
-
+  // Update URL and dropdown while scrolling.
   const pageSections = document.querySelectorAll(".comic-page");
 
   const observer = new IntersectionObserver((entries) => {
@@ -240,15 +373,12 @@
     observer.observe(section);
   });
 
-  // ==========================================
-  // OPEN DIRECT LINKS TO SPECIFIC PAGES
-  // ==========================================
-
+  // Open direct links to specific pages.
   function openHashPage() {
     const match = window.location.hash.match(/^#page-(\d+)$/);
 
     if (match) {
-      const page = parseInt(match[1]);
+      const page = parseInt(match[1], 10);
 
       if (page >= 1 && page <= maxPages) {
         selectEl.value = page;

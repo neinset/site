@@ -26,6 +26,7 @@
     nav {
       display: flex;
       gap: 1em;
+      flex-wrap: wrap;
     }
 
     nav a {
@@ -38,41 +39,111 @@
       text-decoration: underline;
     }
 
-    main {
+    /* Main reader layout: comic + reserved controls column */
+    main.reader-layout {
       max-width: 1100px;
       margin: 0 auto;
       padding: 2rem 1.5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 190px;
+      gap: 1.5rem;
+      align-items: start;
+      box-sizing: border-box;
     }
 
-    .scroll-controls {
+    .reader-content {
+      min-width: 0;
+    }
+
+    /* Jump controls occupy their own column */
+    .reader-tools {
+      grid-column: 2;
+      grid-row: 1;
       position: sticky;
-      top: 0;
+      top: 1rem;
+      width: 100%;
       z-index: 10;
+    }
+
+    .jump-widget {
       display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 0.75em;
-      padding: 1em;
-      margin: 0 auto 2em;
-      background-color: #ffd2a1ee;
-      border-bottom: 1px solid #ff7040;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5em;
+      width: 100%;
     }
 
-    .scroll-controls select {
-      padding: 0.4em;
+    .jump-dismiss,
+    .jump-restore {
+      background: #1a40ff;
+      color: white;
+      border: 1px solid #1a40ff;
+      cursor: pointer;
+      min-height: 44px;
+      touch-action: manipulation;
+    }
+
+    .jump-dismiss {
+      width: 44px;
+      font-size: 1.2em;
+    }
+
+    .jump-panel {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.8em;
+      background: #1a40ff;
+      border: 1px solid #1a40ff;
+      color: white;
+    }
+
+    .jump-panel select {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      margin-top: 0.4em;
+      padding: 0.5em;
       font-size: 1em;
+      color: #1a40ff;
+      background: white;
+      min-height: 44px;
     }
 
+    .jump-restore {
+      display: none;
+      width: 44px;
+      height: 44px;
+      font-size: 1.3em;
+    }
+
+    .jump-widget.hidden {
+      display: none;
+    }
+
+    .jump-restore.visible {
+      display: block;
+    }
+
+    /* Comic pages */
     .comic-page {
-      margin: 0 auto 3em;
+      position: relative;
+      width: calc(100% - 75px);
+      margin: 0 0 3em 75px;
       text-align: center;
-      scroll-margin-top: 5em;
+      scroll-margin-top: 2em;
     }
 
     .page-label {
+      position: absolute;
+      right: calc(100% + 0.5em);
+      top: 0;
+      width: 65px;
       color: #1a40ff;
       font-weight: bold;
-      margin-bottom: 0.75em;
+      text-align: right;
+      white-space: nowrap;
     }
 
     .comic-page img {
@@ -82,17 +153,48 @@
       margin: 0 auto;
     }
 
-    @media (max-width: 600px) {
-      main {
+    /* Mobile layout */
+    @media (max-width: 700px) {
+      main.reader-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 1em;
         padding: 1rem 0.5rem;
       }
 
-      .comic-page {
-        margin-bottom: 2em;
+      .reader-tools {
+        position: static;
+        width: 100%;
+        order: 0;
       }
 
-      .scroll-controls {
-        flex-wrap: wrap;
+      .reader-content {
+        width: 100%;
+      }
+
+      .jump-widget {
+        align-items: flex-end;
+      }
+
+      .jump-panel {
+        width: min(100%, 240px);
+      }
+
+      .jump-panel select {
+        width: 100%;
+        max-width: 100%;
+      }
+
+      .comic-page {
+        width: calc(100% - 50px);
+        margin: 0 0 2em 50px;
+      }
+
+      .page-label {
+        right: calc(100% + 0.3em);
+        width: 45px;
+        font-size: 0.8em;
+        text-align: right;
       }
     }
   </style>
@@ -111,14 +213,34 @@
   <a href="/grief-complex/boards.html">Boards</a>
 </nav>
 
-<main>
+<main class="reader-layout">
 
-  <div class="scroll-controls">
-    <label for="page-select">Jump to page:</label>
-    <select id="page-select"></select>
+  <div class="reader-content">
+    <div id="comic-pages"></div>
   </div>
 
-  <div id="comic-pages"></div>
+  <aside class="reader-tools">
+
+    <div class="jump-widget" id="jump-widget">
+
+      <div class="jump-panel" id="jump-panel">
+        <label for="page-select">Jump to page:</label>
+        <select id="page-select"></select>
+      </div>
+
+      <button class="jump-dismiss" id="jump-dismiss" type="button"
+        aria-label="Hide page controls">
+        ×
+      </button>
+
+    </div>
+
+    <button class="jump-restore" id="jump-restore" type="button"
+      aria-label="Show page controls">
+      ›
+    </button>
+
+  </aside>
 
 </main>
 
@@ -129,7 +251,23 @@
   const pagesContainer = document.getElementById("comic-pages");
   const selectEl = document.getElementById("page-select");
 
-  // Create all pages.
+  const jumpWidget = document.getElementById("jump-widget");
+  const jumpDismiss = document.getElementById("jump-dismiss");
+  const jumpRestore = document.getElementById("jump-restore");
+
+  // Hide the entire jump control.
+  jumpDismiss.addEventListener("click", () => {
+    jumpWidget.classList.add("hidden");
+    jumpRestore.classList.add("visible");
+  });
+
+  // Restore the jump control.
+  jumpRestore.addEventListener("click", () => {
+    jumpWidget.classList.remove("hidden");
+    jumpRestore.classList.remove("visible");
+  });
+
+  // Create all pages and dropdown options.
   for (let i = 0; i <= maxPages; i++) {
     const pageNumber = i + 1;
 
@@ -139,7 +277,7 @@
 
     const label = document.createElement("div");
     label.className = "page-label";
-    label.textContent = `Page ${pageNumber}`;
+    label.textContent = `${pageNumber}`;
 
     const image = document.createElement("img");
     image.src = `${basePath}phase 2_1_${i}.png`;
@@ -168,7 +306,7 @@
     }
   });
 
-  // Update the URL and dropdown as the reader scrolls.
+  // Track the page currently nearest the reading position.
   const observer = new IntersectionObserver((entries) => {
     const visible = entries
       .filter(entry => entry.isIntersecting)
@@ -186,6 +324,7 @@
     threshold: 0
   });
 
+  // Observe all pages after creation.
   document.querySelectorAll(".comic-page").forEach(section => {
     observer.observe(section);
   });
