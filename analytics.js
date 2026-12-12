@@ -6,8 +6,8 @@
   const ENDPOINT = script.dataset.endpoint;
   const SELECTOR = "[data-analytics-page]";
 
-  const HEARTBEAT_MS = 15000;
   const CHECK_INTERVAL_MS = 1000;
+  const HEARTBEAT_SECONDS = 15;
   const IDLE_MS = 60000;
   const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
   const MIN_PAGE_SECONDS = 2;
@@ -69,6 +69,9 @@
   let initialized = false;
   let ending = false;
 
+  let requestedPageId = null;
+  let transitionQueue = Promise.resolve();
+
   const visiblePages = new Map();
 
   // Send an event to the Worker
@@ -123,7 +126,7 @@
       referrer: document.referrer
     });
 
-    if (!success) return;
+    if (!success || ending) return;
 
     initialized = true;
     startPageTracking();
@@ -139,7 +142,7 @@
     };
   }
 
-  // Current page scroll progress
+  // Calculate scroll progress for a specific page
   function getScrollPercent(state) {
     if (!state) return 0;
 
@@ -154,7 +157,7 @@
     return Math.max(0, Math.min(100, Math.round(progress * 100)));
   }
 
-  // Add recently active reading time to a page
+  // Accumulate recently active reading time
   function accountReadingTime(state) {
     if (!state) return;
 
@@ -177,19 +180,20 @@
     state.lastAccountingAt = now;
   }
 
-  // Record a page only after it qualifies
+  // Record a page only after two active seconds
   async function qualifyPage(state) {
-    if (
-      state.qualified ||
-      state.qualifying ||
-      state.activeSeconds < MIN_PAGE_SECONDS
-    ) {
+    if (state.qualified) return true;
+
+    if (state.qualifyingPromise) {
       return state.qualifyingPromise;
     }
 
-    state.qualifying = true;
+    if (state.activeSeconds < MIN_PAGE_SECONDS) {
+      return false;
+    }
 
     const initialSeconds = Math.floor(state.activeSeconds);
+
     state.activeSeconds -= initialSeconds;
 
     state.qualifyingPromise = (async () => {
@@ -205,13 +209,12 @@
 
       if (!success) {
         state.activeSeconds += initialSeconds;
-        state.qualifying = false;
         return false;
       }
 
       state.qualified = true;
 
-      // Count the two qualifying seconds as reading time.
+      // Record the qualifying time.
       const heartbeatSuccess = await send({
         type: "heartbeat",
         pageViewId: state.pageViewId,
@@ -223,43 +226,50 @@
         state.activeSeconds += initialSeconds;
       }
 
-      state.qualifying = false;
       return true;
     })();
 
-    return state.qualifyingPromise;
+    const result = await state.qualifyingPromise;
+
+    state.qualifyingPromise = null;
+
+    return result;
   }
 
-  // Send accumulated reading time periodically
+  // Save accumulated reading time
   async function flushHeartbeat(state) {
-    if (
-      !state ||
-      !state.qualified ||
-      state.sendingHeartbeat ||
-      state.activeSeconds < HEARTBEAT_MS / 1000
-    ) {
+    if (!state || !state.qualified) return;
+
+    if (state.heartbeatPromise) {
+      return state.heartbeatPromise;
+    }
+
+    if (state.activeSeconds < HEARTBEAT_SECONDS) {
       return;
     }
 
-    const seconds = Math.floor(state.activeSeconds);
+    const seconds = Math.min(20, Math.floor(state.activeSeconds));
+
     state.activeSeconds -= seconds;
-    state.sendingHeartbeat = true;
 
-    const success = await send({
-      type: "heartbeat",
-      pageViewId: state.pageViewId,
-      activeSeconds: seconds,
-      scrollPercent: getScrollPercent(state)
-    });
+    state.heartbeatPromise = (async () => {
+      const success = await send({
+        type: "heartbeat",
+        pageViewId: state.pageViewId,
+        activeSeconds: seconds,
+        scrollPercent: getScrollPercent(state)
+      });
 
-    if (!success) {
-      state.activeSeconds += seconds;
-    }
+      if (!success) {
+        state.activeSeconds += seconds;
+      }
+    })();
 
-    state.sendingHeartbeat = false;
+    await state.heartbeatPromise;
+    state.heartbeatPromise = null;
   }
 
-  // Open a comic page locally; do not write to D1 yet.
+  // Open a comic page locally; no database write yet.
   function openPage(info) {
     if (!initialized || ending) return;
 
@@ -269,53 +279,76 @@
       activeSeconds: 0,
       lastAccountingAt: Date.now(),
       qualified: false,
-      qualifying: false,
       qualifyingPromise: null,
-      sendingHeartbeat: false
+      heartbeatPromise: null
     };
   }
 
-  // Close the previous comic page
-  function closePage() {
+  // Close a page after finishing any pending requests.
+  async function closePage() {
     const state = currentPage;
+
     if (!state) return;
 
     accountReadingTime(state);
 
     currentPage = null;
 
-    // Ignore pages that did not reach the active-reading threshold.
+    // Ignore pages that never reached the threshold.
     if (!state.qualified && state.activeSeconds < MIN_PAGE_SECONDS) {
       return;
     }
 
-    const exitData = {
-      type: "page_exit",
-      pageViewId: state.pageViewId,
-      activeSeconds: Math.floor(state.activeSeconds),
-      scrollPercent: getScrollPercent(state)
-    };
-
-    if (state.qualified) {
-      beacon(exitData);
-      return;
+    // If the page reached the threshold just before closing,
+    // finish creating its page view first.
+    if (!state.qualified) {
+      await qualifyPage(state);
+    } else if (state.qualifyingPromise) {
+      await state.qualifyingPromise;
     }
 
-    // If the page just reached the threshold, finish recording it
-    // before sending its exit event.
-    qualifyPage(state).then(success => {
-      if (success) {
-        beacon(exitData);
-      }
+    if (!state.qualified) return;
+
+    // Wait for any heartbeat already in progress.
+    if (state.heartbeatPromise) {
+      await state.heartbeatPromise;
+    }
+
+    // Send only the remaining, not-yet-recorded time.
+    const remainingSeconds = Math.min(
+      20,
+      Math.floor(state.activeSeconds)
+    );
+
+    state.activeSeconds -= remainingSeconds;
+
+    beacon({
+      type: "page_exit",
+      pageViewId: state.pageViewId,
+      activeSeconds: remainingSeconds,
+      scrollPercent: getScrollPercent(state)
     });
   }
 
-  // Switch pages when scrolling
+  // Serialize page changes to avoid overlapping requests.
   function changePage(info) {
-    if (currentPage?.info.id === info.id) return;
+    if (!info || ending || requestedPageId === info.id) return;
 
-    closePage();
-    openPage(info);
+    requestedPageId = info.id;
+
+    transitionQueue = transitionQueue.then(async () => {
+      if (ending || requestedPageId !== info.id) return;
+
+      if (currentPage?.info.id === info.id) return;
+
+      await closePage();
+
+      if (ending || requestedPageId !== info.id) return;
+
+      openPage(info);
+    }).catch(error => {
+      console.warn("TGC Analytics page transition:", error);
+    });
   }
 
   // Track user interaction
@@ -350,8 +383,7 @@
   });
 
   // Check reading activity locally every second.
-  // Database requests are only sent when a page qualifies
-  // or accumulated reading time needs to be saved.
+  // Database requests happen only when necessary.
   setInterval(() => {
     if (!initialized || !currentPage || ending) return;
 
@@ -365,12 +397,6 @@
     }
 
     flushHeartbeat(state);
-
-    storageSet(
-      sessionStorage,
-      "tgc_session_last_seen",
-      Date.now()
-    );
 
   }, CHECK_INTERVAL_MS);
 
@@ -414,18 +440,22 @@
     pages.forEach(page => observer.observe(page));
 
     // Determine the initial page, including direct hash links.
-    const initialPage =
-      document.querySelector(location.hash) ||
-      pages[0];
+    let initialPage = null;
 
-    if (initialPage.matches?.(SELECTOR)) {
-      openPage(getPageInfo(initialPage));
-    } else {
-      openPage(getPageInfo(pages[0]));
+    if (location.hash) {
+      try {
+        initialPage = document.querySelector(location.hash);
+      } catch {}
     }
+
+    if (!initialPage?.matches?.(SELECTOR)) {
+      initialPage = pages[0];
+    }
+
+    changePage(getPageInfo(initialPage));
   }
 
-  // Reset the reading clock when the tab is hidden or restored.
+  // Exclude time spent with the tab hidden.
   document.addEventListener("visibilitychange", () => {
     if (currentPage) {
       currentPage.lastAccountingAt = Date.now();
@@ -436,7 +466,7 @@
     }
   });
 
-  // Record the final page when leaving
+  // Record the final page when leaving.
   window.addEventListener("pagehide", () => {
     ending = true;
     closePage();
