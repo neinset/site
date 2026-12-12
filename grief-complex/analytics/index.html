@@ -1,4 +1,4 @@
-
+```html
 <!doctype html>
 <html lang="en">
 <head>
@@ -9,130 +9,226 @@
 
 <style>
 :root {
+  color-scheme: dark;
+  --bg: #101010;
+  --surface: #191919;
+  --surface-2: #202020;
+  --surface-3: #262626;
+  --line: #383838;
+  --line-soft: #2c2c2c;
+  --text: #f1f1ed;
+  --muted: #a0a09a;
+  --subtle: #777770;
   --green: #26E148;
+  --green-dim: #173b20;
   --blue: #0048FF;
-  --text: #222222;
-  --muted: #454545;
-  --panel: #ffffff33;
-  --white: #ffffff;
+  --red: #ff6b75;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --sans: Arial, Helvetica, sans-serif;
 }
 
 * { box-sizing: border-box; }
 
+html { scroll-behavior: smooth; }
+
 body {
   margin: 0;
-  background: var(--green);
+  background: var(--bg);
   color: var(--text);
-  font-family: var(--sans);
-  font-size: 15px;
+  font: 14px/1.5 var(--sans);
 }
 
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 button { cursor: pointer; }
 
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
 .shell {
-  max-width: 1500px;
+  width: min(1500px, 100%);
   margin: 0 auto;
   padding: 28px clamp(16px, 3vw, 42px) 60px;
 }
 
-header {
+/* Header */
+
+.topline {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 20px;
-  padding: 16px;
-  background: var(--panel);
-  margin-bottom: 18px;
+  gap: 24px;
+  padding-bottom: 23px;
+  border-bottom: 1px solid var(--line);
 }
 
-.kicker {
-  color: var(--blue);
-  font-size: 12px;
-  font-weight: bold;
-  letter-spacing: .04em;
+.eyebrow {
+  color: var(--green);
+  font: 10px var(--mono);
+  letter-spacing: .18em;
   text-transform: uppercase;
 }
 
 h1 {
-  font-size: clamp(26px, 4vw, 42px);
-  line-height: 1.1;
-  margin: 9px 0 0;
-  color: var(--blue);
+  margin: 8px 0 0;
+  font-size: clamp(27px, 4vw, 42px);
+  line-height: 1;
+  letter-spacing: -.055em;
+  font-weight: 700;
 }
 
-h1 span {
-  color: var(--text);
-  font-weight: normal;
-}
+h1 span { color: var(--green); font-weight: 400; }
 
-.header-right {
+.header-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   flex-wrap: wrap;
 }
 
-.status {
+.connection {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  margin-right: 8px;
+  color: var(--muted);
+  font: 10px var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
 
-.dot {
-  width: 9px;
-  height: 9px;
+.connection-dot {
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--blue);
+  background: var(--green);
+  box-shadow: 0 0 9px #26E14870;
 }
 
-.btn, .range, .tab {
-  border: 1px solid var(--blue);
-  background: transparent;
-  color: var(--blue);
+.button {
   padding: 9px 13px;
-  font-size: 13px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: 10px var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
 
-.btn:hover, .btn.active,
-.range:hover, .range.active,
-.tab:hover, .tab.active {
-  background: var(--blue);
-  color: var(--white);
+.button:hover {
+  border-color: var(--green);
+  color: var(--green);
 }
+
+.button:disabled { opacity: .5; cursor: wait; }
+
+/* Toolbar and navigation */
 
 .toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 15px;
   flex-wrap: wrap;
-  padding: 12px 0 16px;
+  padding: 19px 0 16px;
 }
 
-.ranges, .tabs {
+.range-group {
   display: flex;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
+}
+
+.range {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font: 10px var(--mono);
+}
+
+.range:hover { color: var(--text); border-color: #777; }
+
+.range.active {
+  color: #fff;
+  background: var(--blue);
+  border-color: var(--blue);
 }
 
 .updated {
-  color: var(--text);
-  font-size: 12px;
+  color: var(--subtle);
+  font: 10px var(--mono);
+  text-align: right;
 }
 
 .tabs {
-  padding: 0 0 20px;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 5px;
+  border: 1px solid var(--line);
+  background: #151515;
+  scrollbar-width: thin;
 }
 
 .tab {
-  padding: 10px 15px;
+  flex: 0 0 auto;
+  min-height: 39px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: 11px var(--mono);
+  letter-spacing: .035em;
+  white-space: nowrap;
 }
 
-.tab-content { display: none; }
-.tab-content.active { display: block; }
+.tab:hover { color: var(--text); background: #222; }
+
+.tab.active {
+  color: var(--green);
+  background: #202820;
+  border-bottom-color: var(--green);
+}
+
+/* General layout */
+
+main { padding-top: 20px; }
+
+.view { display: none; }
+.view.active { display: block; }
+
+.view-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 3px 0 17px;
+}
+
+.view-heading h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -.035em;
+}
+
+.view-heading p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.section-label {
+  margin: 25px 0 11px;
+  color: var(--muted);
+  font: 10px var(--mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
 
 .grid {
   display: grid;
@@ -140,36 +236,51 @@ h1 span {
   gap: 13px;
 }
 
-.panel, .metric {
-  background: var(--panel);
-  border: 1px solid var(--blue);
+.metric {
+  grid-column: span 3;
   min-width: 0;
+  padding: 17px 18px 16px;
+  border: 1px solid var(--line);
+  border-top: 2px solid #555;
+  background: var(--surface);
 }
 
-.metric {
-  padding: 18px 19px;
-  grid-column: span 3;
-}
+.metric.primary { border-top-color: var(--green); }
+.metric.blue { border-top-color: var(--blue); }
 
 .metric-label {
-  color: var(--blue);
-  font-size: 12px;
-  font-weight: bold;
+  color: var(--muted);
+  font: 10px var(--mono);
+  letter-spacing: .09em;
+  text-transform: uppercase;
 }
 
 .metric-value {
-  font-size: clamp(27px, 3vw, 37px);
-  font-weight: bold;
-  color: var(--blue);
-  margin: 12px 0 5px;
+  margin: 10px 0 4px;
+  color: var(--text);
+  font: clamp(26px, 3vw, 36px)/1.1 var(--mono);
+  letter-spacing: -.065em;
+  overflow-wrap: anywhere;
 }
 
 .metric-note {
-  font-size: 12px;
-  color: var(--muted);
+  color: var(--subtle);
+  font-size: 11px;
 }
 
-.panel { padding: 18px; }
+.panel {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.span-12 { grid-column: span 12; }
+.span-8 { grid-column: span 8; }
+.span-7 { grid-column: span 7; }
+.span-6 { grid-column: span 6; }
+.span-5 { grid-column: span 5; }
+.span-4 { grid-column: span 4; }
 
 .panel-head {
   display: flex;
@@ -180,155 +291,205 @@ h1 span {
 }
 
 .panel-title {
-  color: var(--blue);
-  font-size: 16px;
-  font-weight: bold;
+  color: var(--text);
+  font: 11px var(--mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
 }
 
-.panel-sub {
-  font-size: 12px;
-  color: var(--muted);
+.panel-description {
   margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
 }
 
-.span-7 { grid-column: span 7; }
-.span-5 { grid-column: span 5; }
-.span-12 { grid-column: span 12; }
-.span-6 { grid-column: span 6; }
-
-.phase-list {
-  display: grid;
-  gap: 16px;
+.pill {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+  border: 1px solid #405040;
+  color: var(--green);
+  font: 9px var(--mono);
+  letter-spacing: .07em;
+  text-transform: uppercase;
 }
 
-.phase-row {
-  display: grid;
-  grid-template-columns: 76px 1fr 72px;
-  gap: 12px;
+.pill.blue {
+  border-color: #344b91;
+  color: #8da9ff;
+}
+
+.note {
+  margin-top: 13px;
+  color: var(--subtle);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.divider {
+  height: 1px;
+  margin: 17px 0;
+  background: var(--line-soft);
+}
+
+/* Bar charts */
+
+.bar-list { display: grid; gap: 16px; }
+
+.bar-item { min-width: 0; }
+
+.bar-top {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
 }
 
-.phase-name {
-  font-size: 13px;
-  color: var(--blue);
-  font-weight: bold;
+.bar-name {
+  color: var(--text);
+  font: 10px var(--mono);
+  text-transform: uppercase;
 }
 
-.track {
-  height: 10px;
-  background: #ffffff80;
-  border: 1px solid var(--blue);
+.bar-value {
+  color: var(--muted);
+  font: 10px var(--mono);
+}
+
+.bar-track {
+  height: 9px;
   overflow: hidden;
+  background: #353535;
 }
 
-.fill {
+.bar-fill {
   height: 100%;
-  background: var(--blue);
+  min-width: 0;
+  background: var(--green);
 }
 
-.phase-count {
-  text-align: right;
-  font-size: 13px;
-  color: var(--blue);
+.bar-fill.blue { background: var(--blue); }
+
+.bar-meta {
+  margin-top: 5px;
+  color: var(--subtle);
+  font-size: 10px;
 }
+
+/* Tables */
 
 .table-tools {
   display: flex;
-  gap: 8px;
   align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   flex-wrap: wrap;
+  margin-bottom: 11px;
 }
 
 .search {
-  width: min(260px, 55vw);
-  background: #ffffff80;
-  border: 1px solid var(--blue);
-  padding: 8px 10px;
-  color: var(--text);
+  width: min(270px, 100%);
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 0;
   outline: none;
+  background: #111;
+  color: var(--text);
+  font-size: 12px;
 }
 
-.search:focus, input:focus {
-  outline: 2px solid #ff00ff;
-  outline-offset: 1px;
-}
+.search:focus { border-color: var(--green); }
 
-.table-wrap { overflow: auto; }
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
 
 table {
-  border-collapse: collapse;
   width: 100%;
-  min-width: 650px;
+  border-collapse: collapse;
+  min-width: 620px;
 }
 
 th {
+  padding: 10px 11px;
+  border-bottom: 1px solid #555;
+  background: #222;
+  color: #c0c0b9;
   text-align: left;
-  font-size: 12px;
-  color: var(--blue);
-  font-weight: bold;
-  padding: 10px;
-  border-bottom: 1px solid var(--blue);
   white-space: nowrap;
+  font: 9px var(--mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
 }
 
 td {
-  padding: 11px 10px;
-  border-bottom: 1px solid #0048FF66;
-  font-size: 13px;
+  padding: 11px;
+  border-bottom: 1px solid var(--line-soft);
+  color: #e2e2dc;
+  font-size: 11px;
+  vertical-align: middle;
+}
+
+tbody tr:nth-child(even) { background: #1d1d1d; }
+tbody tr:hover { background: #292929; }
+
+td.num {
+  text-align: right;
+  font-family: var(--mono);
   white-space: nowrap;
 }
 
-tbody tr:hover { background: #ffffff55; }
-
-td.num { text-align: right; }
+td.mono { font-family: var(--mono); white-space: nowrap; }
 
 .path {
-  max-width: 370px;
+  max-width: 380px;
   overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.tag {
-  display: inline-block;
-  border: 1px solid var(--blue);
-  padding: 3px 7px;
-  color: var(--blue);
-  font-size: 12px;
+.subpath {
+  margin-top: 3px;
+  color: var(--subtle);
+  font: 9px var(--mono);
 }
-
-.muted { color: var(--muted); }
 
 .empty {
-  padding: 28px;
-  text-align: center;
+  padding: 25px 12px;
   color: var(--muted);
-  font-size: 13px;
+  text-align: center;
+  font: 10px var(--mono);
 }
 
-.split {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
+.table-count {
+  color: var(--subtle);
+  font: 10px var(--mono);
 }
 
-.breakdown {
-  display: grid;
-  gap: 10px;
-}
+/* Small breakdowns */
+
+.breakdown { display: grid; gap: 12px; }
 
 .break-row {
   display: grid;
-  grid-template-columns: minmax(75px, 1fr) 2fr 42px;
-  gap: 10px;
+  grid-template-columns: minmax(80px, 1fr) minmax(70px, 2fr) 42px;
   align-items: center;
-  font-size: 12px;
+  gap: 10px;
+}
+
+.break-label {
+  overflow: hidden;
+  color: #d4d4ce;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .break-track {
-  height: 8px;
-  background: #ffffff80;
-  border: 1px solid var(--blue);
+  height: 7px;
+  background: #373737;
 }
 
 .break-fill {
@@ -336,95 +497,127 @@ td.num { text-align: right; }
   background: var(--blue);
 }
 
+.break-count {
+  color: var(--muted);
+  text-align: right;
+  font: 10px var(--mono);
+}
+
+/* Login */
+
 .login-screen {
   position: fixed;
+  z-index: 20;
   inset: 0;
-  background: var(--green);
-  z-index: 10;
   display: grid;
   place-items: center;
   padding: 20px;
+  background: #101010;
 }
 
 .login-card {
   width: min(420px, 100%);
-  border: 1px solid var(--blue);
-  background: var(--panel);
   padding: 30px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--green);
+  background: var(--surface);
 }
 
 .login-card h2 {
-  font-size: 28px;
-  color: var(--blue);
-  margin: 10px 0 8px;
+  margin: 10px 0 7px;
+  font-size: 27px;
+  letter-spacing: -.04em;
 }
 
 .login-card p {
-  color: var(--text);
-  font-size: 13px;
+  color: var(--muted);
+  font-size: 12px;
   line-height: 1.6;
 }
 
 .login-card label {
   display: block;
-  font-size: 12px;
-  font-weight: bold;
-  color: var(--blue);
-  margin: 22px 0 8px;
+  margin: 22px 0 7px;
+  color: var(--muted);
+  font: 10px var(--mono);
+  letter-spacing: .1em;
 }
 
 .login-card input {
   width: 100%;
   padding: 12px;
-  background: #ffffff80;
-  border: 1px solid var(--blue);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: #111;
   color: var(--text);
-  outline: none;
 }
+
+.login-card input:focus { border-color: var(--green); outline: none; }
 
 .login-card button {
   width: 100%;
   margin-top: 12px;
-  background: var(--blue);
-  border: 1px solid var(--blue);
   padding: 12px;
-  color: var(--white);
-  font-size: 14px;
+  border: 1px solid var(--blue);
+  border-radius: 0;
+  background: var(--blue);
+  color: white;
+  font: 10px var(--mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
 }
 
-.login-card button:hover {
-  background: transparent;
-  color: var(--blue);
-}
+.login-card button:hover { background: #174fff; }
+.login-card button:disabled { opacity: .6; cursor: wait; }
 
 .login-error {
-  color: #b00020 !important;
   min-height: 18px;
+  color: var(--red) !important;
 }
 
 .hidden { display: none !important; }
 
+.error-banner {
+  display: none;
+  margin: 12px 0;
+  padding: 11px 13px;
+  border: 1px solid #71363b;
+  background: #2a1719;
+  color: #ff9aa1;
+  font-size: 11px;
+}
+
+.error-banner.visible { display: block; }
+
 footer {
   padding-top: 25px;
-  color: var(--blue);
-  font-size: 12px;
+  color: var(--subtle);
+  font: 9px var(--mono);
+  letter-spacing: .06em;
 }
 
-@media(max-width: 900px) {
+/* Responsive */
+
+@media (max-width: 1000px) {
   .metric { grid-column: span 6; }
-  .span-7, .span-5, .span-6 { grid-column: span 12; }
+  .span-8, .span-7, .span-5, .span-4 { grid-column: span 12; }
 }
 
-@media(max-width: 560px) {
-  .shell { padding-top: 18px; }
-  .metric { padding: 14px; grid-column: span 6; }
+@media (max-width: 620px) {
+  .shell { padding: 18px 13px 40px; }
+  .topline { align-items: flex-start; flex-direction: column; }
+  .header-actions { width: 100%; justify-content: flex-start; }
+  .toolbar { align-items: flex-start; flex-direction: column; }
+  .updated { text-align: left; }
+  .metric { grid-column: span 6; padding: 13px; }
   .metric-value { font-size: 25px; }
   .panel { padding: 14px; }
-  .split { grid-template-columns: 1fr; }
-  header { align-items: flex-start; flex-direction: column; }
-  .header-right { align-items: flex-start; }
-  .tabs { gap: 5px; }
-  .tab { padding: 8px 10px; }
+  .view-heading { align-items: flex-start; flex-direction: column; }
+  .tab { padding: 0 12px; }
+}
+
+@media (max-width: 370px) {
+  .metric { grid-column: span 12; }
 }
 </style>
 </head>
@@ -433,1075 +626,24 @@ footer {
 
 <div id="loginScreen" class="login-screen">
   <form class="login-card" id="loginForm">
-    <div class="kicker">The Grief Complex / Private</div>
-    <h2>Analytics</h2>
-    <p>This page is private. Enter the dashboard password configured for the analytics Worker.</p>
+    <div class="eyebrow">THE GRIEF COMPLEX / PRIVATE SYSTEM</div>
+    <h2>Analytics<span style="color:var(--green)">.</span></h2>
+    <p>Restricted dashboard. Enter the dashboard password configured for the analytics Worker.</p>
     <label for="password">DASHBOARD PASSWORD</label>
     <input id="password" type="password" autocomplete="current-password" required>
-    <button type="submit" id="loginButton">Log in</button>
+    <button type="submit" id="loginButton">Authenticate</button>
     <p class="login-error" id="loginError"></p>
   </form>
 </div>
 
 <div class="shell">
 
-<header>
-  <div>
-    <div class="kicker">The Grief Complex / Neinset</div>
-    <h1>Readers <span>/</span> Analytics</h1>
-  </div>
-
-  <div class="header-right">
-    <div class="status">
-      <span class="dot"></span>
-      <span id="connectionStatus">Checking connection</span>
+  <header class="topline">
+    <div>
+      <div class="eyebrow">THE GRIEF COMPLEX / READER ANALYTICS</div>
+      <h1>READERS <span>/</span> DATA</h1>
     </div>
-    <button class="btn" id="refreshButton">Refresh</button>
-    <button class="btn" id="logoutButton">Log out</button>
-  </div>
-</header>
 
-<div class="toolbar">
-  <div class="ranges" id="ranges">
-    <button class="range" data-days="7">7 days</button>
-    <button class="range active" data-days="30">30 days</button>
-    <button class="range" data-days="90">90 days</button>
-    <button class="range" data-days="365">12 months</button>
-  </div>
-  <div class="updated" id="updatedAt">Waiting for data</div>
-</div>
-
-<nav class="tabs" id="tabs">
-  <button class="tab active" data-tab="overview">Overview</button>
-  <button class="tab" data-tab="phase1">Phase 1</button>
-  <button class="tab" data-tab="phase2">Phase 2</button>
-  <button class="tab" data-tab="phase3">Phase 3</button>
-  <button class="tab" data-tab="phase4">Phase 4</button>
-  <button class="tab" data-tab="other">Other pages</button>
-</nav>
-
-<!-- OVERVIEW -->
-<section class="tab-content active" id="tab-overview">
-  <main class="grid">
-
-    <section class="metric">
-      <div class="metric-label">Unique readers</div>
-      <div class="metric-value" id="readers">—</div>
-      <div class="metric-note">Anonymous visitor IDs</div>
-    </section>
-
-    <section class="metric">
-      <div class="metric-label">Sessions</div>
-      <div class="metric-value" id="sessions">—</div>
-      <div class="metric-note">Visits within selected period</div>
-    </section>
-
-    <section class="metric">
-      <div class="metric-label">Comic page views</div>
-      <div class="metric-value" id="pageViews">—</div>
-      <div class="metric-note">Qualified scroll-page views</div>
-    </section>
-
-    <section class="metric">
-      <div class="metric-label">Returning readers</div>
-      <div class="metric-value" id="returning">—</div>
-      <div class="metric-note">Readers with multiple sessions</div>
-    </section>
-
-    <section class="metric">
-      <div class="metric-label">Index page views</div>
-      <div class="metric-value" id="indexViews">—</div>
-      <div class="metric-note">The Grief Complex landing page</div>
-    </section>
-
-    <section class="metric">
-      <div class="metric-label">Index page sessions</div>
-      <div class="metric-value" id="indexSessions">—</div>
-      <div class="metric-note">Distinct sessions visiting the index</div>
-    </section>
-
-    <section class="metric">
-      <div class="metric-label">PDF clicks</div>
-      <div class="metric-value" id="pdfClicks">—</div>
-      <div class="metric-note">Clicks on phase PDF links, not confirmed downloads</div>
-    </section>
-
-    <section class="metric">
-      <div class="metric-label">Index active time</div>
-      <div class="metric-value" id="indexTime">—</div>
-      <div class="metric-note">Recorded time on the index page</div>
-    </section>
-
-    <section class="panel span-7">
-      <div class="panel-head">
-        <div>
-          <div class="panel-title">Phase readership</div>
-          <div class="panel-sub">Qualified comic-page views by phase</div>
-        </div>
-        <span class="tag">Views</span>
-      </div>
-      <div id="phaseChart" class="phase-list">
-        <div class="empty">Loading phase data…</div>
-      </div>
-    </section>
-
-    <section class="panel span-5">
-      <div class="panel-head">
-        <div>
-          <div class="panel-title">Reading time</div>
-          <div class="panel-sub">Recorded active comic reading time</div>
-        </div>
-        <span class="tag">Time</span>
-      </div>
-      <div class="metric-label">Average per page view</div>
-      <div class="metric-value" id="avgTime">—</div>
-      <div style="height:1px;background:var(--blue);margin:20px 0"></div>
-      <div class="metric-label">Total recorded reading time</div>
-      <div class="metric-value" id="totalTime" style="font-size:29px">—</div>
-      <div class="metric-note" id="timeNote">Across qualified comic-page views</div>
-    </section>
-
-    <section class="panel span-6">
-      <div class="panel-head">
-        <div>
-          <div class="panel-title">PDF clicks by phase</div>
-          <div class="panel-sub">Clicks on the downloadable phase PDFs</div>
-        </div>
-        <span class="tag">PDFs</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>PDF</th>
-              <th>Clicks</th>
-              <th>Sessions</th>
-            </tr>
-          </thead>
-          <tbody id="pdfBody">
-            <tr><td colspan="3" class="empty">Loading…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel span-6">
-      <div class="panel-head">
-        <div>
-          <div class="panel-title">Audience signals</div>
-          <div class="panel-sub">Based on recent comic-page activity</div>
-        </div>
-        <span class="tag">Estimated</span>
-      </div>
-      <div class="split">
-        <div>
-          <div class="metric-label" style="margin-bottom:13px">Devices</div>
-          <div class="breakdown" id="devices"><div class="empty">Loading…</div></div>
-        </div>
-        <div>
-          <div class="metric-label" style="margin-bottom:13px">Locations</div>
-          <div class="breakdown" id="locations"><div class="empty">Loading…</div></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel span-12">
-      <div class="panel-head">
-        <div>
-          <div class="panel-title">Recent reading activity</div>
-          <div class="panel-sub">Latest recorded comic-page views. Times shown in your browser's local timezone.</div>
-        </div>
-        <span class="tag">Latest 50</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Started</th>
-              <th>Page</th>
-              <th>Phase</th>
-              <th>Time</th>
-              <th>Scroll</th>
-              <th>Device</th>
-              <th>Location</th>
-            </tr>
-          </thead>
-          <tbody id="activityBody">
-            <tr><td colspan="7" class="empty">Loading…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-  </main>
-</section>
-
-<!-- PHASE 1 -->
-<section class="tab-content" id="tab-phase1">
-  <div class="grid">
-    <section class="metric">
-      <div class="metric-label">Phase 1 page views</div>
-      <div class="metric-value" id="p1Views">—</div>
-      <div class="metric-note">Qualified page views</div>
-    </section>
-    <section class="metric">
-      <div class="metric-label">Sessions</div>
-      <div class="metric-value" id="p1Sessions">—</div>
-      <div class="metric-note">Sessions reading Phase 1</div>
-    </section>
-    <section class="metric">
-      <div class="metric-label">Average reading time</div>
-      <div class="metric-value" id="p1Time">—</div>
-      <div class="metric-note">Per non-zero page view</div>
-    </section>
-    <section class="metric">
-      <div class="metric-label">Average scroll</div>
-      <div class="metric-value" id="p1Scroll">—</div>
-      <div class="metric-note">Maximum scroll depth recorded</div>
-    </section>
-    <section class="panel span-12">
-      <div class="panel-head">
-        <div>
-          <div class="panel-title">Phase 1 page performance</div>
-          <div class="panel-sub">Individual comic pages, ranked by views</div>
-        </div>
-      </div>
-      <div class="table-tools">
-        <input class="search phase-search" data-phase="1" placeholder="Filter pages…" aria-label="Filter Phase 1 pages">
-      </div>
-      <div class="table-wrap" style="margin-top:12px">
-        <table>
-          <thead>
-            <tr><th>Page</th><th>Views</th><th>Sessions</th><th>Avg. time</th><th>Avg. scroll</th></tr>
-          </thead>
-          <tbody id="p1Pages">
-            <tr><td colspan="5" class="empty">Loading…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-    <section class="panel span-12">
-      <div class="panel-head">
-        <div>
-          <div class="panel-title">Phase 1 reading activity</div>
-          <div class="panel-sub">Latest recorded visits to Phase 1 pages</div>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Started</th><th>Page</th><th>Time</th><th>Scroll</th><th>Device</th><th>Location</th></tr>
-          </thead>
-          <tbody id="p1Activity">
-            <tr><td colspan="6" class="empty">Loading…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>
-</section>
-
-<!-- PHASE 2 -->
-<section class="tab-content" id="tab-phase2">
-  <div class="grid">
-    <section class="metric">
-      <div class="metric-label">Phase 2 page views</div>
-      <div class="metric-value" id="p2Views">—</div>
-      <div class="metric-note">Qualified page views</div>
-    </section>
-    <section class="metric">
-      <div class="metric-label">Sessions</div>
-      <div class="metric-value" id="p2Sessions">—</div>
-      <div class="metric-note">Sessions reading Phase 2</div>
-    </section>
-    <section class="metric">
-      <div class="metric-label">Average reading time</div>
-      <div class="metric-value" id="p2Time">—</div>
-      <div class="metric-note">Per non-zero page view</div>
-    </section>
-    <section class="metric">
-      <div class="metric-label">Average scroll</div>
-      <div class="metric-value" id="p2Scroll">—</div>
-      <div class="metric-note">Maximum scroll depth recorded</div>
-    </section>
-    <section class="panel span-12">
-      <div class="panel-head">
-        <div>
-          <div class="panel-title">Phase 2 page performance</div>
-          <div class="panel-sub">Individual comic pages, ranked by views</div>
-        </div>
-      </div>
-      <div class="table-tools">
-        <input class="search phase-search" data-phase="2" placeholder="Filter pages…" aria-label="Filter Phase 2 pages">
-      </div>
-      <div class="table-wrap" style="margin-top:12px">
-        <table>
-          <thead>
-            <tr><th>Page</th><th>Views</th><th>Sessions</th><th>Avg. time</th><th>Avg. scroll</th></tr>
-          </thead>
-          <tbody id="p2Pages">
-            <tr><td colspan="5" class="empty">Loading…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-    <section class="panel span-12">
-      <div class="panel-head">
-        <div>
-          <div class="panel-title">Phase 2 reading activity</div>
-          <div class="panel-sub">Latest recorded visits to Phase 2 pages</div>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Started</th><th>Page</th><th>Time</th><th>Scroll</th><th>Device</th><th>Location</th></tr>
-          </thead>
-          <tbody id="p2Activity">
-            <tr><td colspan="6" class="empty">Loading…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>
-</section>
-
-<!-- PHASE 3 -->
-<section class="tab-content" id="tab-phase3">
-  <div class="grid">
-    <section class="metric">
-      <div class="metric-label">Phase 3 page views</div>
-      <div class="metric-value" id="p3Views">—</div>
-      <div class="metric-note">Qualified page views</div>
-    </section>
-    <section class="metric">
-      <div class="metric-label">Sessions</div>
-      <div class="metric-value" id="p3Sessions">—</div>
-      <div class="metric-note">Sessions reading Phase 3</div>
-    </section>
-    <section class="metric">
-      <div class="metric-label">Average reading time</div>
-      <div class="metric-value" id="p3Time">—</div>
-      <div class="metric-note">Per non-zero page view</div>
-    </section>
-    <section class="metric">
-      <div class="metric-label">Average scroll</div>
-      <div class="metric-value" id="p3Scroll">—</div>
-      <div class="metric-note">Maximum scroll depth recorded</div>
-    </section>
-    <section class="panel span-12">
-      <div class="panel-head">
-        <div>
-          <div class="panel-title">Phase 3 page performance</div>
-          <div class="panel-sub">Individual comic pages, ranked by views</div>
-        </div>
-      </div>
-      <div class="table-tools">
-        <input class="search phase-search" data-phase="3" placeholder="Filter pages…" aria-label="Filter Phase 3 pages">
-      </div>
-      <div class="table-wrap" style="margin-top:12px">
-        <table>
-          <thead>
-            <tr><th>Page</th><th>Views</th><th>Sessions</th><th>Avg. time</th><th>Avg. scroll</th></tr>
-          </thead>
-          <tbody id="p3Pages">
-            <tr><td colspan="5" class="empty">Loading…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-    <section class="panel span-12">
-      <div class="panel-head">
-        <div>
-          <div class="panel-title">Phase 3 reading activity</div>
-          <div class="panel-sub">Latest recorded visits to Phase 3 pages</div>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Started</th><th>Page</th><th>Time</th><th>Scroll</th><th>Device</th><th>Location</th></tr>
-          </thead>
-          <tbody id="p3Activity">
-            <tr><td colspan="6" class="empty">Loading…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>
-</section>
-
-<!-- PHASE 4 -->
-<section class="tab-content" id="tab-phase4">
-  <div class="grid">
-    <section class="metric">
-      <div class="metric-label">Phase 4 page views</div>
-      <div class="metric-value" id="p4Views">—</div>
-      <div class="metric-note">Qualified page views</div>
-    </section>
-    <section class="metric">
-      <div class="metric-label">Sessions</div>
-      <div class="metric-value" id="p4Sessions">—</div>
-      <div class="metric-note">Sessions reading Phase 4</div>
-    </section>
-    <section class="metric">
-      <div class="metric-label">Average reading time</div>
-      <div class="metric-value" id="p4Time">—</div>
-      <div class="metric-note">Per non-zero page view</div>
-    </section>
-    <section class="metric">
-      <div class="metric-label">Average scroll</div>
-      <div class="metric-value" id="p4Scroll">—</div>
-      <div class="metric-note">Maximum scroll depth recorded</div>
-    </section>
-    <section class="panel span-12">
-      <div class="panel-head">
-        <div>
-          <div class="panel-title">Phase 4 page performance</div>
-          <div class="panel-sub">Individual comic pages, ranked by views</div>
-        </div>
-      </div>
-      <div class="table-tools">
-        <input class="search phase-search" data-phase="4" placeholder="Filter pages…" aria-label="Filter Phase 4 pages">
-      </div>
-      <div class="table-wrap" style="margin-top:12px">
-        <table>
-          <thead>
-            <tr><th>Page</th><th>Views</th><th>Sessions</th><th>Avg. time</th><th>Avg. scroll</th></tr>
-          </thead>
-          <tbody id="p4Pages">
-            <tr><td colspan="5" class="empty">Loading…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-    <section class="panel span-12">
-      <div class="panel-head">
-        <div>
-          <div class="panel-title">Phase 4 reading activity</div>
-          <div class="panel-sub">Latest recorded visits to Phase 4 pages</div>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Started</th><th>Page</th><th>Time</th><th>Scroll</th><th>Device</th><th>Location</th></tr>
-          </thead>
-          <tbody id="p4Activity">
-            <tr><td colspan="6" class="empty">Loading…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>
-</section>
-
-<!-- OTHER PAGES -->
-<section class="tab-content" id="tab-other">
-  <div class="grid">
-    <section class="metric">
-      <div class="metric-label">Other page views</div>
-      <div class="metric-value" id="otherViews">—</div>
-      <div class="metric-note">Ordinary website pages</div>
-    </section>
-    <section class="metric">
-      <div class="metric-label">Sessions</div>
-      <div class="metric-value" id="otherSessions">—</div>
-      <div class="metric-note">Sessions visiting these pages</div>
-    </section>
-    <section class="metric">
-      <div class="metric-label">Average active time</div>
-      <div class="metric-value" id="otherTime">—</div>
-      <div class="metric-note">Per non-zero page view</div>
-    </section>
-    <section class="metric">
-      <div class="metric-label">Total active time</div>
-      <div class="metric-value" id="otherTotalTime">—</div>
-      <div class="metric-note">Recorded across other pages</div>
-    </section>
-
-    <section class="panel span-12">
-      <div class="panel-head">
-        <div>
-          <div class="panel-title">Other website pages</div>
-          <div class="panel-sub">Homepage, assets, boards, and other non-comic pages. The TGC index is shown in Overview.</div>
-        </div>
-      </div>
-      <div class="table-tools">
-        <input class="search" id="otherSearch" placeholder="Filter pages…" aria-label="Filter other pages">
-      </div>
-      <div class="table-wrap" style="margin-top:12px">
-        <table>
-          <thead>
-            <tr><th>Page</th><th>Views</th><th>Sessions</th><th>Avg. time</th><th>Total time</th></tr>
-          </thead>
-          <tbody id="otherPages">
-            <tr><td colspan="5" class="empty">Loading…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel span-12">
-      <div class="panel-head">
-        <div>
-          <div class="panel-title">Recent activity on other pages</div>
-          <div class="panel-sub">Latest recorded ordinary website page views</div>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Started</th><th>Page</th><th>Time</th><th>Device</th><th>Location</th></tr>
-          </thead>
-          <tbody id="otherActivity">
-            <tr><td colspan="5" class="empty">Loading…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>
-</section>
-
-<footer>Neinset / The Grief Complex · Anonymous reading statistics · No IP addresses displayed</footer>
-</div>
-
-<script>
-(() => {
-  "use strict";
-
-  const API = "https://tgc-analytics.ottiliere.workers.dev";
-  const TOKEN_KEY = "tgc_analytics_dashboard_token";
-
-  let token = sessionStorage.getItem(TOKEN_KEY) || "";
-  let days = 30;
-  let activeTab = "overview";
-
-  let phasePages = { 1: [], 2: [], 3: [], 4: [] };
-  let otherPageRows = [];
-
-  const $ = id => document.getElementById(id);
-
-  const number = value =>
-    Number(value || 0).toLocaleString();
-
-  const seconds = value => {
-    const n = Math.max(0, Math.round(Number(value) || 0));
-
-    if (n < 60) return `${n}s`;
-
-    const m = Math.floor(n / 60);
-    const s = n % 60;
-
-    if (m < 60) return `${m}m ${s}s`;
-
-    return `${Math.floor(m / 60)}h ${m % 60}m`;
-  };
-
-  const date = value => {
-    if (value === null || value === undefined || value === "") return "—";
-
-    let d;
-
-    if (typeof value === "number" || /^\d+$/.test(String(value))) {
-      let n = Number(value);
-      if (n > 1e12) n = Math.floor(n / 1000);
-      d = new Date(n * 1000);
-    } else {
-      d = new Date(value);
-    }
-
-    return Number.isNaN(d.getTime())
-      ? "—"
-      : d.toLocaleString([], {
-          month: "short",
-          day: "numeric",
-          hour: "numeric",
-          minute: "2-digit"
-        });
-  };
-
-  const esc = value =>
-    String(value ?? "").replace(/[&<>"']/g, c => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    }[c]));
-
-  async function request(path, options = {}) {
-    const response = await fetch(`${API}${path}`, {
-      ...options,
-      headers: {
-        ...(options.headers || {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      }
-    });
-
-    let data = {};
-
-    try {
-      data = await response.json();
-    } catch {}
-
-    if (!response.ok || data.ok === false) {
-      if (response.status === 401 || response.status === 403) logout();
-
-      throw new Error(
-        data.error || data.message || `Request failed (${response.status})`
-      );
-    }
-
-    return data;
-  }
-
-  function showLogin(message = "") {
-    $("loginScreen").classList.remove("hidden");
-    $("loginError").textContent = message;
-  }
-
-  function logout() {
-    token = "";
-    sessionStorage.removeItem(TOKEN_KEY);
-    showLogin("");
-    $("connectionStatus").textContent = "Login required";
-  }
-
-  function setTab(name) {
-    activeTab = name;
-
-    document.querySelectorAll(".tab").forEach(button => {
-      button.classList.toggle("active", button.dataset.tab === name);
-    });
-
-    document.querySelectorAll(".tab-content").forEach(section => {
-      section.classList.toggle("active", section.id === `tab-${name}`);
-    });
-  }
-
-  $("tabs").addEventListener("click", event => {
-    const button = event.target.closest("[data-tab]");
-    if (!button) return;
-    setTab(button.dataset.tab);
-  });
-
-  $("loginForm").addEventListener("submit", async event => {
-    event.preventDefault();
-
-    const button = $("loginButton");
-    button.disabled = true;
-    button.textContent = "Checking…";
-    $("loginError").textContent = "";
-
-    try {
-      const result = await fetch(`${API}/dashboard/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: $("password").value })
-      });
-
-      const data = await result.json();
-
-      if (!result.ok || !data.token) {
-        throw new Error(data.error || data.message || "Password was not accepted.");
-      }
-
-      token = data.token;
-      sessionStorage.setItem(TOKEN_KEY, token);
-      $("password").value = "";
-      $("loginScreen").classList.add("hidden");
-
-      await loadDashboard();
-
-    } catch (error) {
-      $("loginError").textContent = error.message || "Could not log in.";
-
-    } finally {
-      button.disabled = false;
-      button.textContent = "Log in";
-    }
-  });
-
-  $("logoutButton").addEventListener("click", logout);
-  $("refreshButton").addEventListener("click", loadDashboard);
-
-  $("ranges").addEventListener("click", event => {
-    const button = event.target.closest("[data-days]");
-    if (!button) return;
-
-    days = Number(button.dataset.days);
-
-    document.querySelectorAll(".range").forEach(el => {
-      el.classList.toggle("active", el === button);
-    });
-
-    loadDashboard();
-  });
-
-  function renderPhases(rows) {
-    const root = $("phaseChart");
-
-    if (!rows.length) {
-      root.innerHTML = '<div class="empty">No phase views in this period.</div>';
-      return;
-    }
-
-    const phases = [1, 2, 3, 4].map(n =>
-      rows.find(p => Number(p.phase) === n) || {
-        phase: String(n),
-        page_views: 0,
-        sessions: 0,
-        average_reading_seconds: 0,
-        average_scroll_percent: 0
-      }
-    );
-
-    const max = Math.max(
-      1,
-      ...phases.map(p => Number(p.page_views) || 0)
-    );
-
-    root.innerHTML = phases.map(p => {
-      const n = Number(p.page_views) || 0;
-
-      return `
-        <div class="phase-row">
-          <div class="phase-name">Phase ${esc(p.phase)}</div>
-          <div class="track">
-            <div class="fill" style="width:${Math.max(0, Math.min(100, n / max * 100))}%"></div>
-          </div>
-          <div class="phase-count">${number(n)}</div>
-        </div>
-        <div style="grid-column:2/4;margin-top:-10px;color:var(--muted);font-size:11px">
-          ${number(p.sessions)} sessions · ${seconds(p.average_reading_seconds)} average · ${Math.round(Number(p.average_scroll_percent) || 0)}% scroll
-        </div>
-      `;
-    }).join("");
-  }
-
-  function renderPDFs(rows) {
-    $("pdfBody").innerHTML = rows.length
-      ? rows.map(p => `
-          <tr>
-            <td>
-              <div class="path">${esc(p.pdf_id || `Phase ${p.phase}`)}</div>
-              <div class="muted" style="font-size:11px;margin-top:4px">${esc(p.pdf_path || "")}</div>
-            </td>
-            <td class="num">${number(p.clicks)}</td>
-            <td class="num">${number(p.sessions)}</td>
-          </tr>
-        `).join("")
-      : '<tr><td colspan="3" class="empty">No PDF clicks recorded in this period.</td></tr>';
-  }
-
-  function renderBreakdown(target, rows, emptyText) {
-    const root = $(target);
-
-    if (!rows.length) {
-      root.innerHTML = `<div class="empty">${emptyText}</div>`;
-      return;
-    }
-
-    const max = Math.max(1, ...rows.map(r => r.count));
-
-    root.innerHTML = rows.slice(0, 6).map(r => `
-      <div class="break-row">
-        <div class="muted" style="overflow:hidden;text-overflow:ellipsis">
-          ${esc(r.label)}
-        </div>
-        <div class="break-track">
-          <div class="break-fill" style="width:${r.count / max * 100}%"></div>
-        </div>
-        <div style="text-align:right">${number(r.count)}</div>
-      </div>
-    `).join("");
-  }
-
-  function locationOf(row) {
-    return [
-      row.city,
-      row.region,
-      row.country
-    ].filter(Boolean).join(", ") || "Unknown";
-  }
-
-  function renderActivity(target, rows) {
-    $(target).innerHTML = rows.length
-      ? rows.slice(0, 50).map(a => {
-          const page = a.page_title || a.page_path ||
-            `Page ${a.page_number ?? ""}`;
-
-          return `
-            <tr>
-              <td>${date(a.started_at)}</td>
-              <td>
-                <div class="path" title="${esc(a.page_path)}">${esc(page)}</div>
-                <div class="muted" style="font-size:11px;margin-top:4px">${esc(a.page_path || "")}</div>
-              </td>
-              <td class="num">${seconds(a.active_seconds)}</td>
-              <td class="num">${Math.round(Number(a.max_scroll_percent) || 0)}%</td>
-              <td>${esc(a.device_type || "Unknown")}</td>
-              <td>${esc(locationOf(a))}</td>
-            </tr>
-          `;
-        }).join("")
-      : '<tr><td colspan="6" class="empty">No recent activity in this period.</td></tr>';
-  }
-
-  function renderOverviewActivity(rows) {
-    $("activityBody").innerHTML = rows.length
-      ? rows.slice(0, 50).map(a => `
-          <tr>
-            <td>${date(a.started_at)}</td>
-            <td>
-              <div class="path" title="${esc(a.page_path)}">${esc(a.page_title || a.page_path || "")}</div>
-            </td>
-            <td><span class="tag">Phase ${esc(a.phase ?? "?")}</span></td>
-            <td class="num">${seconds(a.active_seconds)}</td>
-            <td class="num">${Math.round(Number(a.max_scroll_percent) || 0)}%</td>
-            <td>${esc(a.device_type || "Unknown")}</td>
-            <td>${esc(locationOf(a))}</td>
-          </tr>
-        `).join("")
-      : '<tr><td colspan="7" class="empty">No recent comic activity in this period.</td></tr>';
-  }
-
-  function renderPhasePages(phase) {
-    const query = document.querySelector(`.phase-search[data-phase="${phase}"]`)
-      .value.trim().toLowerCase();
-
-    const rows = phasePages[phase]
-      .filter(p =>
-        `${p.page_title || ""} ${p.page_path || ""} ${p.page_number || ""}`
-          .toLowerCase()
-          .includes(query)
-      )
-      .sort((a, b) => Number(b.page_views || 0) - Number(a.page_views || 0));
-
-    $(`p${phase}Pages`).innerHTML = rows.length
-      ? rows.map(p => `
-          <tr>
-            <td>
-              <div class="path" title="${esc(p.page_path)}">
-                ${esc(p.page_title || p.page_path || `Page ${p.page_number}`)}
-              </div>
-              <div class="muted" style="font-size:11px;margin-top:4px">${esc(p.page_path || "")}</div>
-            </td>
-            <td class="num">${number(p.page_views)}</td>
-            <td class="num">${number(p.sessions)}</td>
-            <td class="num">${seconds(p.average_reading_seconds)}</td>
-            <td class="num">${Math.round(Number(p.average_scroll_percent) || 0)}%</td>
-          </tr>
-        `).join("")
-      : '<tr><td colspan="5" class="empty">No matching pages.</td></tr>';
-  }
-
-  document.querySelectorAll(".phase-search").forEach(input => {
-    input.addEventListener("input", () => {
-      renderPhasePages(input.dataset.phase);
-    });
-  });
-
-  function renderOtherPages() {
-    const query = $("otherSearch").value.trim().toLowerCase();
-
-    const rows = otherPageRows.filter(p =>
-      `${p.page_title || ""} ${p.page_path || ""}`
-        .toLowerCase().includes(query)
-    );
-
-    $("otherPages").innerHTML = rows.length
-      ? rows.map(p => `
-          <tr>
-            <td>
-              <div class="path" title="${esc(p.page_path)}">${esc(p.page_title || p.page_path)}</div>
-              <div class="muted" style="font-size:11px;margin-top:4px">${esc(p.page_path || "")}</div>
-            </td>
-            <td class="num">${number(p.page_views)}</td>
-            <td class="num">${number(p.sessions)}</td>
-            <td class="num">${seconds(p.average_active_seconds)}</td>
-            <td class="num">${seconds(p.total_active_seconds)}</td>
-          </tr>
-        `).join("")
-      : '<tr><td colspan="5" class="empty">No matching pages.</td></tr>';
-  }
-
-  $("otherSearch").addEventListener("input", renderOtherPages);
-
-  function renderOtherActivity(rows) {
-    $("otherActivity").innerHTML = rows.length
-      ? rows.map(a => `
-          <tr>
-            <td>${date(a.started_at)}</td>
-            <td>
-              <div class="path" title="${esc(a.page_path)}">${esc(a.page_title || a.page_path)}</div>
-              <div class="muted" style="font-size:11px;margin-top:4px">${esc(a.page_path || "")}</div>
-            </td>
-            <td class="num">${seconds(a.active_seconds)}</td>
-            <td>${esc(a.device_type || "Unknown")}</td>
-            <td>${esc(locationOf(a))}</td>
-          </tr>
-        `).join("")
-      : '<tr><td colspan="5" class="empty">No other-page activity in this period.</td></tr>';
-  }
-
-  async function loadPhase(phase, suffix) {
-    const [pages, activity] = await Promise.all([
-      request(`/dashboard/pages${suffix}&phase=${phase}`),
-      request(`/dashboard/activity${suffix}&phase=${phase}`)
-    ]);
-
-    phasePages[phase] = pages.pages || [];
-
-    const summary = (window.phaseSummary || [])
-      .find(p => Number(p.phase) === phase);
-
-    $(`p${phase}Views`).textContent = number(summary?.page_views);
-    $(`p${phase}Sessions`).textContent = number(summary?.sessions);
-    $(`p${phase}Time`).textContent = seconds(summary?.average_reading_seconds);
-    $(`p${phase}Scroll`).textContent =
-      `${Math.round(Number(summary?.average_scroll_percent) || 0)}%`;
-
-    renderPhasePages(phase);
-    renderActivity(`p${phase}Activity`, activity.activity || []);
-  }
-
-  async function loadDashboard() {
-    if (!token) {
-      showLogin();
-      return;
-    }
-
-    $("connectionStatus").textContent = "Loading data";
-    $("updatedAt").textContent = "Fetching…";
-
-    try {
-      const suffix = `?days=${days}`;
-
-      const [overview, phases, activity, other, pdfs] = await Promise.all([
-        request(`/dashboard/overview${suffix}`),
-        request(`/dashboard/phases${suffix}`),
-        request(`/dashboard/activity${suffix}`),
-        request(`/dashboard/site-pages${suffix}`),
-        request(`/dashboard/pdfs${suffix}`)
-      ]);
-
-      // OVERVIEW METRICS
-      $("readers").textContent = number(overview.unique_readers);
-      $("sessions").textContent = number(overview.sessions);
-      $("pageViews").textContent = number(overview.page_views);
-      $("returning").textContent = number(overview.returning_readers);
-
-      $("indexViews").textContent = number(overview.index_page_views);
-      $("indexSessions").textContent = number(overview.index_page_sessions);
-      $("pdfClicks").textContent = number(overview.pdf_clicks);
-      $("indexTime").textContent = seconds(overview.index_page_active_seconds);
-
-      $("avgTime").textContent = seconds(overview.average_reading_seconds);
-      $("totalTime").textContent = seconds(overview.total_reading_seconds);
-      $("timeNote").textContent =
-        `Across ${number(overview.page_views)} qualified comic-page views`;
-
-      renderPhases(phases.phases || []);
-      window.phaseSummary = phases.phases || [];
-
-      renderPDFs(pdfs.pdfs || []);
-
-      renderOverviewActivity(activity.activity || []);
-
-      const devices = new Map();
-      const locations = new Map();
-
-      (activity.activity || []).forEach(a => {
-        const device = a.device_type || "Unknown";
-        const location = locationOf(a);
-
-        devices.set(device, (devices.get(device) || 0) + 1);
-        locations.set(location, (locations.get(location) || 0) + 1);
-      });
-
-      renderBreakdown(
-        "devices",
-        [...devices].map(([label, count]) => ({ label, count }))
-          .sort((a, b) => b.count - a.count),
-        "No device data yet."
-      );
-
-      renderBreakdown(
-        "locations",
-        [...locations].map(([label, count]) => ({ label, count }))
-          .sort((a, b) => b.count - a.count),
-        "No location data yet."
-      );
-
-      // PHASE-SPECIFIC DATA
-      await Promise.all([
-        loadPhase(1, suffix),
-        loadPhase(2, suffix),
-        loadPhase(3, suffix),
-        loadPhase(4, suffix)
-      ]);
-
-      // OTHER PAGES
-      otherPageRows = other.pages || [];
-
-      const otherViews = otherPageRows.reduce(
-        (sum, p) => sum + Number(p.page_views || 0), 0
-      );
-
-      const otherSessions = otherPageRows.reduce(
-        (sum, p) => sum + Number(p.sessions || 0), 0
-      );
-
-      const otherTotalTime = otherPageRows.reduce(
-        (sum, p) => sum + Number(p.total_active_seconds || 0), 0
-      );
-
-      const weightedTime = otherPageRows.reduce(
-        (sum, p) => sum +
-          Number(p.average_active_seconds || 0) *
-          Number(p.page_views || 0),
-        0
-      );
-
-      $("otherViews").textContent = number(otherViews);
-      $("otherSessions").textContent = number(otherSessions);
-      $("otherTotalTime").textContent = seconds(otherTotalTime);
-      $("otherTime").textContent = seconds(
-        otherViews ? weightedTime / otherViews : 0
-      );
-
-      renderOtherPages();
-      renderOtherActivity(other.activity || []);
-
-      $("connectionStatus").textContent = "Connected";
-      $("updatedAt").textContent =
-        `Updated ${new Date().toLocaleTimeString([], {
-          hour: "numeric",
-          minute: "2-digit"
-        })} · Last ${days} days`;
-
-      $("loginScreen").classList.add("hidden");
-
-    } catch (error) {
-      $("connectionStatus").textContent = "Data error";
-      $("updatedAt").textContent = error.message;
-
-      console.error("Dashboard error:", error);
-
-      if (!token) showLogin(error.message);
-    }
-  }
-
-  if (token) {
-    $("loginScreen").classList.add("hidden");
-    loadDashboard();
-  } else {
-    showLogin();
-  }
-
-})();
-</script>
-</body>
-</html>
+    <div class="header-actions">
+      <div class="connection">
+        <span class="connection-dot
