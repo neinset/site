@@ -2,6 +2,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script
+    src="/analytics.js"
+    defer
+    data-endpoint="https://tgc-analytics.ottiliere.workers.dev/collect">
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>The Grief Complex - Phase 1 (Scroll)</title>
@@ -269,8 +274,15 @@
 
   // Create all comic pages and dropdown options.
   for (let i = 1; i <= maxPages; i++) {
-    const section = document.createElement("section");
-    section.className = "comic-page";
+  const section = document.createElement("section");
+  section.className = "comic-page";
+
+  section.dataset.analyticsPage =
+    `phase-1-page-${String(i).padStart(3, "0")}`;
+
+  section.dataset.phase = "1";
+  section.dataset.pageNumber = String(i);
+
     section.id = `page-${i}`;
 
     const label = document.createElement("div");

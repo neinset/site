@@ -2,6 +2,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script
+    src="/analytics.js"
+    defer
+    data-endpoint="https://tgc-analytics.ottiliere.workers.dev/collect">
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>The Grief Complex - Phase 2 (Scroll)</title>
@@ -273,6 +278,13 @@
 
     const section = document.createElement("section");
     section.className = "comic-page";
+
+    section.dataset.analyticsPage =
+      `phase-2-page-${String(pageNumber).padStart(3, "0")}`;
+
+    section.dataset.phase = "2";
+    section.dataset.pageNumber = String(pageNumber);
+
     section.id = `page-${pageNumber}`;
 
     const label = document.createElement("div");
