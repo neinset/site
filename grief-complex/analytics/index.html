@@ -467,6 +467,27 @@ td.mono { font-family: var(--mono); white-space: nowrap; }
   font: 10px var(--mono);
 }
 
+/* Audience signals */
+
+.audience-table { min-width: 0; }
+.audience-table th:last-child,
+.audience-table td:last-child { text-align: right; }
+.audience-table td { overflow-wrap: anywhere; }
+.audience-device-list { display: grid; gap: 15px; }
+.audience-device-row { display: grid; gap: 6px; }
+.audience-device-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text);
+  font: 10px var(--mono);
+  text-transform: uppercase;
+}
+.audience-device-count { color: var(--muted); white-space: nowrap; }
+.audience-device-track { height: 8px; background: #373737; }
+.audience-device-fill { height: 100%; background: var(--green); }
+.audience-empty { color: var(--muted); padding: 18px 8px; text-align: center; font: 10px var(--mono); }
+
 /* Small breakdowns */
 
 .breakdown { display: grid; gap: 12px; }
@@ -731,6 +752,44 @@ footer {
           <div class="metric-label">PDF clicks</div>
           <div class="metric-value" id="pdfClicks">—</div>
           <div class="metric-note">PDF link clicks, not confirmed downloads</div>
+        </section>
+      </div>
+
+      <div class="section-label">Audience signals</div>
+      <div class="grid">
+        <section class="panel span-7">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Visitor locations</div>
+              <div class="panel-description">Geographic distribution by session, with distinct visitor counts.</div>
+            </div>
+            <span class="pill">LOCATION</span>
+          </div>
+          <div class="table-wrap">
+            <table class="audience-table">
+              <thead>
+                <tr><th>Location</th><th>Sessions</th><th>Visitors</th></tr>
+              </thead>
+              <tbody id="audienceLocations">
+                <tr><td colspan="3" class="empty">Loading location data…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="note">Location is approximate and supplied by the visitor's network provider. Some sessions may have an unknown location.</div>
+        </section>
+
+        <section class="panel span-5">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Devices</div>
+              <div class="panel-description">Sessions grouped by device category.</div>
+            </div>
+            <span class="pill blue">DEVICE</span>
+          </div>
+          <div class="audience-device-list" id="audienceDevices">
+            <div class="audience-empty">Loading device data…</div>
+          </div>
+          <div class="note">Device categories are inferred from the browser's user-agent string.</div>
         </section>
       </div>
 
@@ -1129,6 +1188,53 @@ footer {
     }
   });
 
+  function renderAudienceSignals(locations, devices) {
+    const locationRoot = $("audienceLocations");
+    const deviceRoot = $("audienceDevices");
+
+    const locationRows = Array.isArray(locations) ? locations : [];
+    const deviceRows = Array.isArray(devices) ? devices : [];
+
+    if (!locationRows.length) {
+      locationRoot.innerHTML = '<tr><td colspan="3" class="empty">No location data recorded in this period.</td></tr>';
+    } else {
+      locationRoot.innerHTML = locationRows.map(row => {
+        const parts = [row.city, row.region, row.country].filter(value =>
+          value !== null && value !== undefined && String(value).trim() !== ""
+        );
+        const location = parts.length ? parts.join(", ") : "Unknown";
+        return `
+          <tr>
+            <td>${esc(location)}</td>
+            <td class="num">${number(row.sessions)}</td>
+            <td class="num">${number(row.visitors)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    if (!deviceRows.length) {
+      deviceRoot.innerHTML = '<div class="audience-empty">No device data recorded in this period.</div>';
+      return;
+    }
+
+    const maxSessions = Math.max(1, ...deviceRows.map(row => numeric(row.sessions)));
+    deviceRoot.innerHTML = deviceRows.map(row => {
+      const label = String(row.device_type || "unknown").replace(/[_-]+/g, " ");
+      const count = numeric(row.sessions);
+      const width = Math.max(0, Math.min(100, count / maxSessions * 100));
+      return `
+        <div class="audience-device-row">
+          <div class="audience-device-top">
+            <span>${esc(label)}</span>
+            <span class="audience-device-count">${number(count)} sessions · ${number(row.visitors)} visitors</span>
+          </div>
+          <div class="audience-device-track"><div class="audience-device-fill" style="width:${width}%"></div></div>
+        </div>
+      `;
+    }).join("");
+  }
+
   function renderPhaseChart(rows) {
     const root = $("phaseChart");
     const phases = [...rows].sort((a, b) => numeric(a.phase) - numeric(b.phase));
@@ -1511,6 +1617,8 @@ footer {
       setMetric("avgTime", seconds(overview.average_reading_seconds));
       setMetric("totalTime", seconds(overview.total_reading_seconds));
       setMetric("timeNote", `Across ${number(overview.page_views)} qualified comic page views`);
+
+      renderAudienceSignals(overview.audience_locations, overview.audience_devices);
 
       window.phaseSummaries = phases.phases || [];
       renderPhaseChart(window.phaseSummaries);
