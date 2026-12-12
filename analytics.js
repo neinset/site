@@ -7,8 +7,10 @@
   const SELECTOR = "[data-analytics-page]";
 
   const HEARTBEAT_MS = 15000;
+  const CHECK_INTERVAL_MS = 1000;
   const IDLE_MS = 60000;
   const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
+  const MIN_PAGE_SECONDS = 2;
 
   // Anonymous identifiers
   function makeId() {
@@ -63,9 +65,7 @@
 
   // Reading state
   let currentPage = null;
-  let currentPageViewId = null;
   let lastInteraction = Date.now();
-  let lastAccountingAt = Date.now();
   let initialized = false;
   let ending = false;
 
@@ -102,7 +102,6 @@
   }
 
   // sendBeacon uses text/plain to avoid a CORS preflight.
-  // The Worker can still parse the JSON body.
   function beacon(data) {
     const payload = new Blob(
       [JSON.stringify({
@@ -141,12 +140,11 @@
   }
 
   // Current page scroll progress
-  function getScrollPercent() {
-    if (!currentPage) return 0;
+  function getScrollPercent(state) {
+    if (!state) return 0;
 
-    const element = currentPage.element;
+    const element = state.info.element;
     const rect = element.getBoundingClientRect();
-
     const top = window.scrollY + rect.top;
 
     const progress =
@@ -156,75 +154,168 @@
     return Math.max(0, Math.min(100, Math.round(progress * 100)));
   }
 
-  // Calculate only recently active reading time
-  function getActiveSeconds() {
+  // Add recently active reading time to a page
+  function accountReadingTime(state) {
+    if (!state) return;
+
     const now = Date.now();
 
     if (
       document.visibilityState !== "visible" ||
       now - lastInteraction > IDLE_MS
     ) {
-      lastAccountingAt = now;
-      return 0;
+      state.lastAccountingAt = now;
+      return;
     }
 
-    const seconds = Math.min(
-      20,
-      Math.max(0, (now - lastAccountingAt) / 1000)
+    const elapsed = Math.min(
+      5,
+      Math.max(0, (now - state.lastAccountingAt) / 1000)
     );
 
-    lastAccountingAt = now;
-
-    return seconds;
+    state.activeSeconds += elapsed;
+    state.lastAccountingAt = now;
   }
 
-  // Open a comic page
-  async function openPage(info) {
+  // Record a page only after it qualifies
+  async function qualifyPage(state) {
+    if (
+      state.qualified ||
+      state.qualifying ||
+      state.activeSeconds < MIN_PAGE_SECONDS
+    ) {
+      return state.qualifyingPromise;
+    }
+
+    state.qualifying = true;
+
+    const initialSeconds = Math.floor(state.activeSeconds);
+    state.activeSeconds -= initialSeconds;
+
+    state.qualifyingPromise = (async () => {
+      const success = await send({
+        type: "page_view",
+        pageViewId: state.pageViewId,
+        pageId: state.info.id,
+        path: location.pathname,
+        title: document.title,
+        phase: state.info.phase,
+        pageNumber: state.info.number
+      });
+
+      if (!success) {
+        state.activeSeconds += initialSeconds;
+        state.qualifying = false;
+        return false;
+      }
+
+      state.qualified = true;
+
+      // Count the two qualifying seconds as reading time.
+      const heartbeatSuccess = await send({
+        type: "heartbeat",
+        pageViewId: state.pageViewId,
+        activeSeconds: initialSeconds,
+        scrollPercent: getScrollPercent(state)
+      });
+
+      if (!heartbeatSuccess) {
+        state.activeSeconds += initialSeconds;
+      }
+
+      state.qualifying = false;
+      return true;
+    })();
+
+    return state.qualifyingPromise;
+  }
+
+  // Send accumulated reading time periodically
+  async function flushHeartbeat(state) {
+    if (
+      !state ||
+      !state.qualified ||
+      state.sendingHeartbeat ||
+      state.activeSeconds < HEARTBEAT_MS / 1000
+    ) {
+      return;
+    }
+
+    const seconds = Math.floor(state.activeSeconds);
+    state.activeSeconds -= seconds;
+    state.sendingHeartbeat = true;
+
+    const success = await send({
+      type: "heartbeat",
+      pageViewId: state.pageViewId,
+      activeSeconds: seconds,
+      scrollPercent: getScrollPercent(state)
+    });
+
+    if (!success) {
+      state.activeSeconds += seconds;
+    }
+
+    state.sendingHeartbeat = false;
+  }
+
+  // Open a comic page locally; do not write to D1 yet.
+  function openPage(info) {
     if (!initialized || ending) return;
 
-    const pageViewId = makeId();
-
-    currentPage = info;
-    currentPageViewId = pageViewId;
-    lastAccountingAt = Date.now();
-
-    await send({
-      type: "page_view",
-      pageViewId,
-      pageId: info.id,
-      path: location.pathname,
-      title: document.title,
-      phase: info.phase,
-      pageNumber: info.number
-    });
+    currentPage = {
+      info,
+      pageViewId: makeId(),
+      activeSeconds: 0,
+      lastAccountingAt: Date.now(),
+      qualified: false,
+      qualifying: false,
+      qualifyingPromise: null,
+      sendingHeartbeat: false
+    };
   }
 
   // Close the previous comic page
   function closePage() {
-    if (!currentPageViewId) return;
+    const state = currentPage;
+    if (!state) return;
 
-    const pageViewId = currentPageViewId;
-
-    const activeSeconds = getActiveSeconds();
-    const scrollPercent = getScrollPercent();
+    accountReadingTime(state);
 
     currentPage = null;
-    currentPageViewId = null;
 
-    beacon({
+    // Ignore pages that did not reach the active-reading threshold.
+    if (!state.qualified && state.activeSeconds < MIN_PAGE_SECONDS) {
+      return;
+    }
+
+    const exitData = {
       type: "page_exit",
-      pageViewId,
-      activeSeconds,
-      scrollPercent
+      pageViewId: state.pageViewId,
+      activeSeconds: Math.floor(state.activeSeconds),
+      scrollPercent: getScrollPercent(state)
+    };
+
+    if (state.qualified) {
+      beacon(exitData);
+      return;
+    }
+
+    // If the page just reached the threshold, finish recording it
+    // before sending its exit event.
+    qualifyPage(state).then(success => {
+      if (success) {
+        beacon(exitData);
+      }
     });
   }
 
   // Switch pages when scrolling
-  async function changePage(info) {
-    if (currentPage?.id === info.id) return;
+  function changePage(info) {
+    if (currentPage?.info.id === info.id) return;
 
     closePage();
-    await openPage(info);
+    openPage(info);
   }
 
   // Track user interaction
@@ -239,9 +330,11 @@
       now
     );
 
-    // Do not count the idle period preceding this interaction.
-    if (now - lastAccountingAt > IDLE_MS) {
-      lastAccountingAt = now;
+    if (
+      currentPage &&
+      now - currentPage.lastAccountingAt > IDLE_MS
+    ) {
+      currentPage.lastAccountingAt = now;
     }
   }
 
@@ -256,24 +349,22 @@
     });
   });
 
-  // Periodically record active reading
+  // Check reading activity locally every second.
+  // Database requests are only sent when a page qualifies
+  // or accumulated reading time needs to be saved.
   setInterval(() => {
-    if (
-      !initialized ||
-      !currentPageViewId ||
-      ending
-    ) return;
+    if (!initialized || !currentPage || ending) return;
 
-    const activeSeconds = getActiveSeconds();
+    const state = currentPage;
 
-    if (activeSeconds <= 0) return;
+    accountReadingTime(state);
 
-    send({
-      type: "heartbeat",
-      pageViewId: currentPageViewId,
-      activeSeconds,
-      scrollPercent: getScrollPercent()
-    });
+    if (!state.qualified) {
+      qualifyPage(state);
+      return;
+    }
+
+    flushHeartbeat(state);
 
     storageSet(
       sessionStorage,
@@ -281,7 +372,7 @@
       Date.now()
     );
 
-  }, HEARTBEAT_MS);
+  }, CHECK_INTERVAL_MS);
 
   // Track individual scrolling comic pages
   function startPageTracking() {
@@ -290,7 +381,6 @@
     if (!pages.length) return;
 
     const observer = new IntersectionObserver(entries => {
-
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           visiblePages.set(
@@ -335,8 +425,12 @@
     }
   }
 
-  // Resume activity after returning to the tab
+  // Reset the reading clock when the tab is hidden or restored.
   document.addEventListener("visibilitychange", () => {
+    if (currentPage) {
+      currentPage.lastAccountingAt = Date.now();
+    }
+
     if (document.visibilityState === "visible") {
       recordInteraction();
     }
