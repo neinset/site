@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TGC — Analytics</title>
+<link rel="icon" href="/favicon.png">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#090d12;--panel:#101820;--panel2:#0c131a;--line:#20313d;
+  --text:#e9f2f3;--muted:#8ca0a9;--blue:#2455ff;--green:#c5ff38;
+  --green2:#8fca19;--red:#ff657a;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  --sans:Arial,Helvetica,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px}
+button,input{font:inherit}
+button{cursor:pointer}
+.shell{max-width:1500px;margin:0 auto;padding:28px clamp(16px,3vw,42px) 60px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.kicker{font:11px var(--mono);letter-spacing:.18em;color:var(--green);text-transform:uppercase}
+h1{font-size:clamp(26px,4vw,42px);line-height:1;margin:9px 0 0;letter-spacing:-.045em}
+h1 span{color:var(--green);font-weight:400}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.status{font:11px var(--mono);color:var(--muted);display:flex;align-items:center;gap:8px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px #c5ff3880}
+.btn{border:1px solid var(--line);background:#111c25;color:var(--text);padding:9px 13px;font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.btn:hover,.btn.active{border-color:var(--green);color:var(--green)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px 0}
+.ranges{display:flex;gap:6px;flex-wrap:wrap}
+.range{border:1px solid var(--line);background:transparent;color:var(--muted);padding:8px 12px;font:11px var(--mono)}
+.range.active{background:var(--blue);border-color:var(--blue);color:white}
+.updated{font:11px var(--mono);color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px}
+.panel,.metric{background:var(--panel);border:1px solid var(--line);min-width:0}
+.metric{padding:18px 19px;grid-column:span 3;position:relative;overflow:hidden}
+.metric:after{content:"";position:absolute;right:-25px;bottom:-45px;width:110px;height:110px;border:1px solid #c5ff381c;transform:rotate(45deg)}
+.metric-label{font:10px var(--mono);letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.metric-value{font:clamp(27px,3vw,37px) var(--mono);letter-spacing:-.06em;margin:12px 0 5px}
+.metric-note{font-size:11px;color:var(--muted)}
+.panel{padding:18px}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:17px}
+.panel-title{font:12px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.panel-sub{font-size:11px;color:var(--muted);margin-top:5px}
+.span-7{grid-column:span 7}.span-5{grid-column:span 5}.span-12{grid-column:span 12}.span-6{grid-column:span 6}
+.phase-list{display:grid;gap:16px}
+.phase-row{display:grid;grid-template-columns:76px 1fr 72px;gap:12px;align-items:center}
+.phase-name{font:11px var(--mono);color:var(--muted)}
+.track{height:9px;background:#1b2a33;overflow:hidden}
+.fill{height:100%;background:var(--green);min-width:0}
+.phase-count{text-align:right;font:11px var(--mono)}
+canvas{display:block;width:100%;height:220px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font:10px var(--mono);color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:8px;height:8px;margin-right:6px;background:var(--green)}
+.legend i.blue{background:var(--blue)}
+.table-tools{display:flex;gap:8px;align-items:center}
+.search{width:min(240px,55vw);background:var(--panel2);border:1px solid var(--line);padding:8px 10px;color:var(--text);outline:none}
+.search:focus{border-color:var(--green)}
+.table-wrap{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:650px}
+th{text-align:left;font:10px var(--mono);letter-spacing:.1em;color:var(--muted);text-transform:uppercase;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid #1b2a33;font-size:12px;white-space:nowrap}
+tbody tr:hover{background:#14212a}
+td.num{text-align:right;font-family:var(--mono)}
+.path{max-width:370px;overflow:hidden;text-overflow:ellipsis;color:#dce8eb}
+.tag{display:inline-block;border:1px solid #29404c;padding:3px 6px;color:var(--green);font:10px var(--mono)}
+.muted{color:var(--muted)}
+.empty{padding:28px;text-align:center;color:var(--muted);font:12px var(--mono)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.breakdown{display:grid;gap:10px}
+.break-row{display:grid;grid-template-columns:minmax(75px,1fr) 2fr 42px;gap:10px;align-items:center;font-size:11px}
+.break-track{height:6px;background:#1b2a33}
+.break-fill{height:100%;background:var(--blue)}
+.login-screen{position:fixed;inset:0;background:#090d12;z-index:10;display:grid;place-items:center;padding:20px}
+.login-card{width:min(420px,100%);border:1px solid var(--line);background:var(--panel);padding:30px}
+.login-card h2{font-size:25px;margin:10px 0 8px}
+.login-card p{color:var(--muted);font-size:12px;line-height:1.6}
+.login-card label{display:block;font:10px var(--mono);letter-spacing:.12em;color:var(--muted);margin:22px 0 8px}
+.login-card input{width:100%;padding:12px;background:var(--panel2);border:1px solid var(--line);color:var(--text);outline:none}
+.login-card input:focus{border-color:var(--green)}
+.login-card button{width:100%;margin-top:12px;background:var(--blue);border:1px solid var(--blue);padding:12px;color:white;font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.login-error{color:var(--red)!important;min-height:18px}
+.hidden{display:none!important}
+footer{padding-top:25px;color:#637680;font:10px var(--mono);letter-spacing:.04em}
+@media(max-width:900px){.metric{grid-column:span 6}.span-7,.span-5,.span-6{grid-column:span 12}}
+@media(max-width:560px){.shell{padding-top:18px}.metric{padding:14px;grid-column:span 6}.metric-value{font-size:25px}.panel{padding:14px}.split{grid-template-columns:1fr}.header-right{align-items:flex-end;flex-direction:column}}
+</style>
+</head>
+<body>
+<div id="loginScreen" class="login-screen">
+  <form class="login-card" id="loginForm">
+    <div class="kicker">THE GRIEF COMPLEX / PRIVATE SYSTEM</div>
+    <h2>Analytics<span style="color:var(--green)">.</span></h2>
+    <p>Restricted dashboard. Enter the dashboard password configured for the analytics Worker.</p>
+    <label for="password">DASHBOARD PASSWORD</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button type="submit" id="loginButton">Authenticate</button>
+    <p class="login-error" id="loginError"></p>
+  </form>
+</div>
+
+<div class="shell">
+<header>
+  <div><div class="kicker">THE GRIEF COMPLEX / DATA TERMINAL 01</div><h1>READERS<span> / </span>ANALYTICS</h1></div>
+  <div class="header-right"><div class="status"><span class="dot"></span><span id="connectionStatus">AUTHENTICATED</span></div><button class="btn" id="refreshButton">↻ Refresh</button><button class="btn" id="logoutButton">Log out</button></div>
+</header>
+
+<div class="toolbar">
+  <div class="ranges" id="ranges">
+    <button class="range" data-days="7">7 DAYS</button>
+    <button class="range active" data-days="30">30 DAYS</button>
+    <button class="range" data-days="90">90 DAYS</button>
+    <button class="range" data-days="365">12 MONTHS</button>
+  </div>
+  <div class="updated" id="updatedAt">WAITING FOR DATA</div>
+</div>
+
+<main class="grid">
+  <section class="metric"><div class="metric-label">Unique readers</div><div class="metric-value" id="readers">—</div><div class="metric-note">Anonymous visitor IDs</div></section>
+  <section class="metric"><div class="metric-label">Sessions</div><div class="metric-value" id="sessions">—</div><div class="metric-note">Visits within selected period</div></section>
+  <section class="metric"><div class="metric-label">Page views</div><div class="metric-value" id="pageViews">—</div><div class="metric-note">Qualified comic-page views</div></section>
+  <section class="metric"><div class="metric-label">Returning readers</div><div class="metric-value" id="returning">—</div><div class="metric-note">Readers with multiple sessions</div></section>
+
+  <section class="panel span-7">
+    <div class="panel-head"><div><div class="panel-title">Phase readership</div><div class="panel-sub">Qualified page views by phase</div></div><span class="tag">VIEWS</span></div>
+    <div id="phaseChart" class="phase-list"><div class="empty">Loading phase data…</div></div>
+  </section>
+  <section class="panel span-5">
+    <div class="panel-head"><div><div class="panel-title">Reading time</div><div class="panel-sub">Recorded active reading time</div></div><span class="tag">TIME</span></div>
+    <div class="metric-value" id="avgTime">—</div><div class="metric-note">Average active seconds per non-zero page view</div>
+    <div style="height:1px;background:var(--line);margin:20px 0"></div>
+    <div class="metric-label">Total recorded reading time</div><div class="metric-value" id="totalTime" style="font-size:29px">—</div>
+    <div class="metric-note" id="timeNote">Across all qualified page views</div>
+  </section>
+
+  <section class="panel span-6">
+    <div class="panel-head"><div><div class="panel-title">Page performance</div><div class="panel-sub">Most-viewed comic pages in the selected period</div></div><span class="tag">RANKED</span></div>
+    <div class="table-tools"><input class="search" id="pageSearch" placeholder="Filter pages…" aria-label="Filter pages"></div>
+    <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Page</th><th>Views</th><th>Avg. time</th><th>Avg. scroll</th></tr></thead><tbody id="pagesBody"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div>
+  </section>
+
+  <section class="panel span-6">
+    <div class="panel-head"><div><div class="panel-title">Audience signals</div><div class="panel-sub">Derived from recent page-view activity</div></div><span class="tag">ESTIMATED</span></div>
+    <div class="split">
+      <div><div class="metric-label" style="margin-bottom:13px">Devices</div><div class="breakdown" id="devices"><div class="empty">Loading…</div></div></div>
+      <div><div class="metric-label" style="margin-bottom:13px">Locations</div><div class="breakdown" id="locations"><div class="empty">Loading…</div></div></div>
+    </div>
+  </section>
+
+  <section class="panel span-12">
+    <div class="panel-head"><div><div class="panel-title">Recent reading activity</div><div class="panel-sub">Latest recorded comic-page views. Times shown in your browser's local timezone.</div></div><span class="tag">LATEST 50</span></div>
+    <div class="table-wrap"><table><thead><tr><th>Started</th><th>Page</th><th>Phase</th><th>Time</th><th>Scroll</th><th>Device</th><th>Location</th></tr></thead><tbody id="activityBody"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody></table></div>
+  </section>
+</main>
+<footer>NEINSET / TGC ANALYTICS · ANONYMOUS AGGREGATE READING DATA · NO IP ADDRESSES DISPLAYED</footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const API = "https://tgc-analytics.ottiliere.workers.dev";
+  const TOKEN_KEY = "tgc_analytics_dashboard_token";
+  let token = sessionStorage.getItem(TOKEN_KEY) || "";
+  let days = 30;
+  let pageRows = [];
+
+  const $ = id => document.getElementById(id);
+  const number = value => Number(value || 0).toLocaleString();
+  const seconds = value => {
+    const n = Math.max(0, Math.round(Number(value) || 0));
+    if (n < 60) return `${n}s`;
+    const m = Math.floor(n / 60), s = n % 60;
+    if (m < 60) return `${m}m ${s}s`;
+    return `${Math.floor(m / 60)}h ${m % 60}m`;
+  };
+  const date = value => {
+    if (value === null || value === undefined || value === "") return "—";
+    let d;
+    if (typeof value === "number" || /^\d+$/.test(String(value))) {
+      let n = Number(value);
+      if (n > 1e12) n = Math.floor(n / 1000);
+      d = new Date(n * 1000);
+    } else d = new Date(value);
+    return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+  };
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  async function request(path, options = {}) {
+    const response = await fetch(`${API}${path}`, {
+      ...options,
+      headers: {
+        ...(options.headers || {}),
+        ...(token ? {Authorization:`Bearer ${token}`} : {})
+      }
+    });
+    let data = {};
+    try { data = await response.json(); } catch {}
+    if (!response.ok || data.ok === false) {
+      if (response.status === 401 || response.status === 403) logout();
+      throw new Error(data.error || data.message || `Request failed (${response.status})`);
+    }
+    return data;
+  }
+  function showLogin(message = "") {
+    $("loginScreen").classList.remove("hidden");
+    $("loginError").textContent = message;
+  }
+  function logout() {
+    token = "";
+    sessionStorage.removeItem(TOKEN_KEY);
+    showLogin("");
+    $("connectionStatus").textContent = "AUTHENTICATION REQUIRED";
+  }
+  $("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = $("loginButton");
+    button.disabled = true;
+    button.textContent = "Checking…";
+    $("loginError").textContent = "";
+    try {
+      const result = await fetch(`${API}/dashboard/login`, {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({password:$("password").value})
+      });
+      const data = await result.json();
+      if (!result.ok || !data.token) throw new Error(data.error || data.message || "Password was not accepted.");
+      token = data.token;
+      sessionStorage.setItem(TOKEN_KEY, token);
+      $("password").value = "";
+      $("loginScreen").classList.add("hidden");
+      await loadDashboard();
+    } catch (error) {
+      $("loginError").textContent = error.message || "Could not authenticate.";
+    } finally {
+      button.disabled = false;
+      button.textContent = "Authenticate";
+    }
+  });
+  $("logoutButton").addEventListener("click", logout);
+  $("refreshButton").addEventListener("click", loadDashboard);
+  $("ranges").addEventListener("click", event => {
+    const button = event.target.closest("[data-days]");
+    if (!button) return;
+    days = Number(button.dataset.days);
+    document.querySelectorAll(".range").forEach(el => el.classList.toggle("active", el === button));
+    loadDashboard();
+  });
+  $("pageSearch").addEventListener("input", renderPages);
+
+  function renderPhases(rows) {
+    const root = $("phaseChart");
+    if (!rows.length) { root.innerHTML = '<div class="empty">No phase views in this period.</div>'; return; }
+    const phases = [...rows].sort((a,b) => Number(a.phase)-Number(b.phase));
+    const max = Math.max(1, ...phases.map(p => Number(p.page_views)||0));
+    root.innerHTML = phases.map(p => {
+      const n = Number(p.page_views)||0;
+      return `<div class="phase-row">
+        <div class="phase-name">PHASE ${esc(p.phase)}</div>
+        <div class="track"><div class="fill" style="width:${Math.max(0,Math.min(100,n/max*100))}%"></div></div>
+        <div class="phase-count">${number(n)}</div>
+      </div>
+      <div style="grid-column:2/4;margin-top:-10px;color:var(--muted);font-size:10px">${number(p.sessions)} sessions · ${seconds(p.average_reading_seconds)} avg · ${Math.round(Number(p.average_scroll_percent)||0)}% scroll</div>`;
+    }).join("");
+  }
+  function renderPages() {
+    const query = $("pageSearch").value.trim().toLowerCase();
+    const rows = pageRows.filter(p => `${p.page_title||""} ${p.page_path||""} ${p.phase||""} ${p.page_number||""}`.toLowerCase().includes(query))
+      .sort((a,b) => Number(b.page_views||0)-Number(a.page_views||0));
+    $("pagesBody").innerHTML = rows.length ? rows.map(p => `<tr>
+      <td><div class="path" title="${esc(p.page_path)}">${esc(p.page_title || p.page_path || `Phase ${p.phase} · Page ${p.page_number}`)}</div><div class="muted" style="font:10px var(--mono);margin-top:4px">${esc(p.page_path||"")}</div></td>
+      <td class="num">${number(p.page_views)}</td><td class="num">${seconds(p.average_reading_seconds)}</td><td class="num">${Math.round(Number(p.average_scroll_percent)||0)}%</td>
+    </tr>`).join("") : '<tr><td colspan="4" class="empty">No matching pages.</td></tr>';
+  }
+  function renderBreakdown(target, rows, emptyText) {
+    const root = $(target);
+    if (!rows.length) { root.innerHTML = `<div class="empty">${emptyText}</div>`; return; }
+    const max = Math.max(1, ...rows.map(r => r.count));
+    root.innerHTML = rows.slice(0,6).map(r => `<div class="break-row">
+      <div class="muted" style="overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</div>
+      <div class="break-track"><div class="break-fill" style="width:${r.count/max*100}%"></div></div>
+      <div style="text-align:right;font:10px var(--mono)">${number(r.count)}</div>
+    </div>`).join("");
+  }
+  function renderActivity(rows) {
+    $("activityBody").innerHTML = rows.length ? rows.slice(0,50).map(a => {
+      const place = [a.city,a.region,a.country].filter(Boolean).join(", ") || "Unknown";
+      const page = a.page_title || a.page_path || `Page ${a.page_number ?? ""}`;
+      return `<tr><td>${date(a.started_at)}</td><td><div class="path" title="${esc(a.page_path)}">${esc(page)}</div></td>
+      <td><span class="tag">P${esc(a.phase ?? "?")}</span></td><td class="num">${seconds(a.active_seconds)}</td>
+      <td class="num">${Math.round(Number(a.max_scroll_percent)||0)}%</td><td>${esc(a.device_type||"Unknown")}</td><td>${esc(place)}</td></tr>`;
+    }).join("") : '<tr><td colspan="7" class="empty">No recent activity in this period.</td></tr>';
+  }
+  async function loadDashboard() {
+    if (!token) { showLogin(); return; }
+    $("connectionStatus").textContent = "LOADING DATA";
+    $("updatedAt").textContent = "FETCHING…";
+    try {
+      const suffix = `?days=${days}`;
+      const [overview, phases, pages, activity] = await Promise.all([
+        request(`/dashboard/overview${suffix}`),
+        request(`/dashboard/phases${suffix}`),
+        request(`/dashboard/pages${suffix}`),
+        request(`/dashboard/activity${suffix}`)
+      ]);
+      $("readers").textContent = number(overview.unique_readers);
+      $("sessions").textContent = number(overview.sessions);
+      $("pageViews").textContent = number(overview.page_views);
+      $("returning").textContent = number(overview.returning_readers);
+      $("avgTime").textContent = seconds(overview.average_reading_seconds);
+      $("totalTime").textContent = seconds(overview.total_reading_seconds);
+      $("timeNote").textContent = `Across ${number(overview.page_views)} qualified page views`;
+      renderPhases(phases.phases || []);
+      pageRows = pages.pages || [];
+      renderPages();
+      const activityRows = activity.activity || [];
+      renderActivity(activityRows);
+
+      const devices = new Map(), locations = new Map();
+      activityRows.forEach(a => {
+        const device = a.device_type || "Unknown";
+        const location = [a.city,a.region,a.country].filter(Boolean).join(", ") || "Unknown";
+        devices.set(device,(devices.get(device)||0)+1);
+        locations.set(location,(locations.get(location)||0)+1);
+      });
+      renderBreakdown("devices",[...devices].map(([label,count])=>({label,count})).sort((a,b)=>b.count-a.count),"No device data yet.");
+      renderBreakdown("locations",[...locations].map(([label,count])=>({label,count})).sort((a,b)=>b.count-a.count),"No location data yet.");
+      $("connectionStatus").textContent = "CONNECTED";
+      $("updatedAt").textContent = `UPDATED ${new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})} · LAST ${days} DAYS`;
+      $("loginScreen").classList.add("hidden");
+    } catch (error) {
+      $("connectionStatus").textContent = "DATA ERROR";
+      $("updatedAt").textContent = error.message;
+      if (!token) showLogin(error.message);
+    }
+  }
+  if (token) {
+    $("loginScreen").classList.add("hidden");
+    loadDashboard();
+  } else showLogin();
+})();
+</script>
+</body>
+</html>
