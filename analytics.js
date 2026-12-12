@@ -3,16 +3,20 @@
   "use strict";
 
   const script = document.currentScript;
-  const ENDPOINT = script.dataset.endpoint;
-  const SELECTOR = "[data-analytics-page]";
+  const ENDPOINT = script?.dataset.endpoint;
 
+  if (!ENDPOINT) {
+    console.warn("TGC Analytics: missing data-endpoint.");
+    return;
+  }
+
+  const SELECTOR = "[data-analytics-page]";
   const CHECK_INTERVAL_MS = 1000;
   const HEARTBEAT_SECONDS = 15;
   const IDLE_MS = 60000;
   const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
   const MIN_PAGE_SECONDS = 2;
 
-  // Anonymous identifiers
   function makeId() {
     return crypto.randomUUID().replace(/-/g, "");
   }
@@ -56,25 +60,32 @@
     }
 
     storageSet(sessionStorage, "tgc_session_last_seen", now);
-
     return id;
   }
 
   const visitorId = getVisitorId();
   const sessionId = getSessionId();
 
-  // Reading state
-  let currentPage = null;
-  let lastInteraction = Date.now();
   let initialized = false;
   let ending = false;
+  let lastInteraction = Date.now();
+
+  let currentPage = null;
+  let currentSitePage = null;
 
   let requestedPageId = null;
   let transitionQueue = Promise.resolve();
 
   const visiblePages = new Map();
 
-  // Send an event to the Worker
+  function payload(data) {
+    return {
+      visitorId,
+      sessionId,
+      ...data
+    };
+  }
+
   async function send(data) {
     try {
       const response = await fetch(ENDPOINT, {
@@ -84,11 +95,7 @@
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-          visitorId,
-          sessionId,
-          ...data
-        }),
+        body: JSON.stringify(payload(data)),
         keepalive: true
       });
 
@@ -97,28 +104,26 @@
       }
 
       return response.ok;
-
     } catch (error) {
       console.warn("TGC Analytics:", error);
       return false;
     }
   }
 
-  // sendBeacon uses text/plain to avoid a CORS preflight.
   function beacon(data) {
-    const payload = new Blob(
-      [JSON.stringify({
-        visitorId,
-        sessionId,
-        ...data
-      })],
-      { type: "text/plain" }
-    );
+    try {
+      const body = new Blob(
+        [JSON.stringify(payload(data))],
+        { type: "text/plain" }
+      );
 
-    return navigator.sendBeacon(ENDPOINT, payload);
+      return navigator.sendBeacon(ENDPOINT, body);
+    } catch (error) {
+      console.warn("TGC Analytics beacon:", error);
+      return false;
+    }
   }
 
-  // Start the reading session
   async function initialize() {
     const success = await send({
       type: "session_start",
@@ -129,36 +134,80 @@
     if (!success || ending) return;
 
     initialized = true;
-    startPageTracking();
+
+    if (document.querySelector(SELECTOR)) {
+      startComicTracking();
+    } else {
+      startSitePageTracking();
+    }
   }
 
-  // Read comic page information
-  function getPageInfo(element) {
-    return {
-      id: element.dataset.analyticsPage,
-      phase: element.dataset.phase,
-      number: Number(element.dataset.pageNumber) || null,
-      element
-    };
+  // Record PDF link clicks. These are clicks, not verified downloads.
+  document.addEventListener("click", event => {
+    const link = event.target.closest("a[data-analytics-pdf]");
+    if (!link || !initialized || ending) return;
+
+    const pdfId = link.dataset.analyticsPdf;
+    const match = /^phase-([1-4])$/.exec(pdfId || "");
+
+    if (!match) return;
+
+    let pdfPath;
+
+    try {
+      const url = new URL(link.href, location.href);
+      if (url.origin !== location.origin) return;
+      pdfPath = url.pathname;
+    } catch {
+      return;
+    }
+
+    beacon({
+      type: "pdf_click",
+      clickId: makeId(),
+      pdfId,
+      phase: match[1],
+      pdfPath
+    });
+  }, true);
+
+  function recordInteraction() {
+    const now = Date.now();
+    lastInteraction = now;
+
+    storageSet(
+      sessionStorage,
+      "tgc_session_last_seen",
+      now
+    );
+
+    if (
+      currentPage &&
+      now - currentPage.lastAccountingAt > IDLE_MS
+    ) {
+      currentPage.lastAccountingAt = now;
+    }
+
+    if (
+      currentSitePage &&
+      now - currentSitePage.lastAccountingAt > IDLE_MS
+    ) {
+      currentSitePage.lastAccountingAt = now;
+    }
   }
 
-  // Calculate scroll progress for a specific page
-  function getScrollPercent(state) {
-    if (!state) return 0;
+  [
+    "scroll",
+    "pointerdown",
+    "keydown",
+    "touchstart"
+  ].forEach(event => {
+    window.addEventListener(event, recordInteraction, {
+      passive: true
+    });
+  });
 
-    const element = state.info.element;
-    const rect = element.getBoundingClientRect();
-    const top = window.scrollY + rect.top;
-
-    const progress =
-      (window.scrollY + window.innerHeight - top) /
-      (element.offsetHeight + window.innerHeight);
-
-    return Math.max(0, Math.min(100, Math.round(progress * 100)));
-  }
-
-  // Accumulate recently active reading time
-  function accountReadingTime(state) {
+  function accountTime(state) {
     if (!state) return;
 
     const now = Date.now();
@@ -180,20 +229,89 @@
     state.lastAccountingAt = now;
   }
 
-  // Record a page only after two active seconds
+  // --------------------------------------------------
+  // ORDINARY WEBSITE PAGE TRACKING
+  // --------------------------------------------------
+
+  function startSitePageTracking() {
+    const state = {
+      id: makeId(),
+      pageId: "site:" + location.pathname,
+      path: location.pathname,
+      title: document.title,
+      activeSeconds: 0,
+      lastAccountingAt: Date.now()
+    };
+
+    currentSitePage = state;
+
+    send({
+      type: "site_page_view",
+      sitePageViewId: state.id,
+      pageId: state.pageId,
+      path: state.path,
+      title: state.title
+    });
+  }
+
+  async function flushSiteHeartbeat(state) {
+    if (!state || state.activeSeconds < HEARTBEAT_SECONDS) return;
+
+    const seconds = Math.min(
+      20,
+      Math.floor(state.activeSeconds)
+    );
+
+    state.activeSeconds -= seconds;
+
+    const success = await send({
+      type: "site_heartbeat",
+      sitePageViewId: state.id,
+      pageId: state.pageId,
+      path: state.path,
+      title: state.title,
+      activeSeconds: seconds
+    });
+
+    if (!success) {
+      state.activeSeconds += seconds;
+    }
+  }
+
+  // --------------------------------------------------
+  // COMIC PAGE TRACKING
+  // --------------------------------------------------
+
+  function getPageInfo(element) {
+    return {
+      id: element.dataset.analyticsPage,
+      phase: element.dataset.phase,
+      number: Number(element.dataset.pageNumber) || null,
+      element
+    };
+  }
+
+  function getScrollPercent(state) {
+    if (!state) return 0;
+
+    const element = state.info.element;
+    const rect = element.getBoundingClientRect();
+    const top = window.scrollY + rect.top;
+
+    const progress =
+      (window.scrollY + window.innerHeight - top) /
+      (element.offsetHeight + window.innerHeight);
+
+    return Math.max(0, Math.min(100, Math.round(progress * 100)));
+  }
+
   async function qualifyPage(state) {
     if (state.qualified) return true;
+    if (state.qualifyingPromise) return state.qualifyingPromise;
 
-    if (state.qualifyingPromise) {
-      return state.qualifyingPromise;
-    }
-
-    if (state.activeSeconds < MIN_PAGE_SECONDS) {
-      return false;
-    }
+    if (state.activeSeconds < MIN_PAGE_SECONDS) return false;
 
     const initialSeconds = Math.floor(state.activeSeconds);
-
     state.activeSeconds -= initialSeconds;
 
     state.qualifyingPromise = (async () => {
@@ -214,12 +332,16 @@
 
       state.qualified = true;
 
-      // Record the qualifying time.
       const heartbeatSuccess = await send({
         type: "heartbeat",
         pageViewId: state.pageViewId,
         activeSeconds: initialSeconds,
-        scrollPercent: getScrollPercent(state)
+        scrollPercent: getScrollPercent(state),
+        pageId: state.info.id,
+        path: location.pathname,
+        title: document.title,
+        phase: state.info.phase,
+        pageNumber: state.info.number
       });
 
       if (!heartbeatSuccess) {
@@ -230,26 +352,17 @@
     })();
 
     const result = await state.qualifyingPromise;
-
     state.qualifyingPromise = null;
 
     return result;
   }
 
-  // Save accumulated reading time
-  async function flushHeartbeat(state) {
+  async function flushComicHeartbeat(state) {
     if (!state || !state.qualified) return;
-
-    if (state.heartbeatPromise) {
-      return state.heartbeatPromise;
-    }
-
-    if (state.activeSeconds < HEARTBEAT_SECONDS) {
-      return;
-    }
+    if (state.heartbeatPromise) return state.heartbeatPromise;
+    if (state.activeSeconds < HEARTBEAT_SECONDS) return;
 
     const seconds = Math.min(20, Math.floor(state.activeSeconds));
-
     state.activeSeconds -= seconds;
 
     state.heartbeatPromise = (async () => {
@@ -257,7 +370,12 @@
         type: "heartbeat",
         pageViewId: state.pageViewId,
         activeSeconds: seconds,
-        scrollPercent: getScrollPercent(state)
+        scrollPercent: getScrollPercent(state),
+        pageId: state.info.id,
+        path: location.pathname,
+        title: document.title,
+        phase: state.info.phase,
+        pageNumber: state.info.number
       });
 
       if (!success) {
@@ -269,8 +387,7 @@
     state.heartbeatPromise = null;
   }
 
-  // Open a comic page locally; no database write yet.
-  function openPage(info) {
+  function openComicPage(info) {
     if (!initialized || ending) return;
 
     currentPage = {
@@ -284,23 +401,17 @@
     };
   }
 
-  // Close a page after finishing any pending requests.
-  async function closePage() {
+  async function closeComicPage() {
     const state = currentPage;
-
     if (!state) return;
 
-    accountReadingTime(state);
-
+    accountTime(state);
     currentPage = null;
 
-    // Ignore pages that never reached the threshold.
     if (!state.qualified && state.activeSeconds < MIN_PAGE_SECONDS) {
       return;
     }
 
-    // If the page reached the threshold just before closing,
-    // finish creating its page view first.
     if (!state.qualified) {
       await qualifyPage(state);
     } else if (state.qualifyingPromise) {
@@ -309,12 +420,10 @@
 
     if (!state.qualified) return;
 
-    // Wait for any heartbeat already in progress.
     if (state.heartbeatPromise) {
       await state.heartbeatPromise;
     }
 
-    // Send only the remaining, not-yet-recorded time.
     const remainingSeconds = Math.min(
       20,
       Math.floor(state.activeSeconds)
@@ -326,93 +435,42 @@
       type: "page_exit",
       pageViewId: state.pageViewId,
       activeSeconds: remainingSeconds,
-      scrollPercent: getScrollPercent(state)
+      scrollPercent: getScrollPercent(state),
+      pageId: state.info.id,
+      path: location.pathname,
+      title: document.title,
+      phase: state.info.phase,
+      pageNumber: state.info.number
     });
   }
 
-  // Serialize page changes to avoid overlapping requests.
-  function changePage(info) {
+  function changeComicPage(info) {
     if (!info || ending || requestedPageId === info.id) return;
 
     requestedPageId = info.id;
 
     transitionQueue = transitionQueue.then(async () => {
       if (ending || requestedPageId !== info.id) return;
-
       if (currentPage?.info.id === info.id) return;
 
-      await closePage();
+      await closeComicPage();
 
       if (ending || requestedPageId !== info.id) return;
 
-      openPage(info);
+      openComicPage(info);
     }).catch(error => {
       console.warn("TGC Analytics page transition:", error);
     });
   }
 
-  // Track user interaction
-  function recordInteraction() {
-    const now = Date.now();
-
-    lastInteraction = now;
-
-    storageSet(
-      sessionStorage,
-      "tgc_session_last_seen",
-      now
-    );
-
-    if (
-      currentPage &&
-      now - currentPage.lastAccountingAt > IDLE_MS
-    ) {
-      currentPage.lastAccountingAt = now;
-    }
-  }
-
-  [
-    "scroll",
-    "pointerdown",
-    "keydown",
-    "touchstart"
-  ].forEach(event => {
-    window.addEventListener(event, recordInteraction, {
-      passive: true
-    });
-  });
-
-  // Check reading activity locally every second.
-  // Database requests happen only when necessary.
-  setInterval(() => {
-    if (!initialized || !currentPage || ending) return;
-
-    const state = currentPage;
-
-    accountReadingTime(state);
-
-    if (!state.qualified) {
-      qualifyPage(state);
-      return;
-    }
-
-    flushHeartbeat(state);
-
-  }, CHECK_INTERVAL_MS);
-
-  // Track individual scrolling comic pages
-  function startPageTracking() {
+  function startComicTracking() {
     const pages = document.querySelectorAll(SELECTOR);
-
     if (!pages.length) return;
 
     const observer = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
-          visiblePages.set(
-            entry.target,
-            entry.intersectionRatio
-          );
+          visiblePages.set(entry.target, entry.intersectionRatio);
         } else {
           visiblePages.delete(entry.target);
         }
@@ -429,9 +487,8 @@
       });
 
       if (bestPage) {
-        changePage(getPageInfo(bestPage));
+        changeComicPage(getPageInfo(bestPage));
       }
-
     }, {
       rootMargin: "-45% 0px -45% 0px",
       threshold: 0
@@ -439,7 +496,6 @@
 
     pages.forEach(page => observer.observe(page));
 
-    // Determine the initial page, including direct hash links.
     let initialPage = null;
 
     if (location.hash) {
@@ -452,26 +508,89 @@
       initialPage = pages[0];
     }
 
-    changePage(getPageInfo(initialPage));
+    changeComicPage(getPageInfo(initialPage));
   }
 
-  // Exclude time spent with the tab hidden.
-  document.addEventListener("visibilitychange", () => {
+  // --------------------------------------------------
+  // ACTIVITY TIMER
+  // --------------------------------------------------
+
+  setInterval(() => {
+    if (!initialized || ending) return;
+
     if (currentPage) {
-      currentPage.lastAccountingAt = Date.now();
+      accountTime(currentPage);
+
+      if (!currentPage.qualified) {
+        qualifyPage(currentPage);
+      } else {
+        flushComicHeartbeat(currentPage);
+      }
     }
+
+    if (currentSitePage) {
+      accountTime(currentSitePage);
+      flushSiteHeartbeat(currentSitePage);
+    }
+  }, CHECK_INTERVAL_MS);
+
+  document.addEventListener("visibilitychange", () => {
+    const now = Date.now();
+
+    if (currentPage) currentPage.lastAccountingAt = now;
+    if (currentSitePage) currentSitePage.lastAccountingAt = now;
 
     if (document.visibilityState === "visible") {
       recordInteraction();
     }
   });
 
-  // Record the final page when leaving.
+  // --------------------------------------------------
+  // PAGE EXIT
+  // --------------------------------------------------
+
   window.addEventListener("pagehide", () => {
     ending = true;
-    closePage();
+
+    // Do not wait for pending fetches here. Dispatch the beacon
+    // synchronously while the browser is still handling pagehide.
+    if (currentPage) {
+      const state = currentPage;
+      accountTime(state);
+
+      if (state.qualified || state.activeSeconds >= MIN_PAGE_SECONDS) {
+        beacon({
+          type: "page_exit",
+          pageViewId: state.pageViewId,
+          activeSeconds: Math.min(20, Math.floor(state.activeSeconds)),
+          scrollPercent: getScrollPercent(state),
+          pageId: state.info.id,
+          path: location.pathname,
+          title: document.title,
+          phase: state.info.phase,
+          pageNumber: state.info.number
+        });
+      }
+
+      currentPage = null;
+    }
+
+    if (currentSitePage) {
+      const state = currentSitePage;
+      accountTime(state);
+
+      beacon({
+        type: "site_page_exit",
+        sitePageViewId: state.id,
+        pageId: state.pageId,
+        path: state.path,
+        title: state.title,
+        activeSeconds: Math.min(20, Math.floor(state.activeSeconds))
+      });
+
+      currentSitePage = null;
+    }
   });
 
   initialize();
-
 })();
