@@ -1,4 +1,3 @@
-
 (() => {
   "use strict";
 
@@ -240,22 +239,62 @@
       path: location.pathname,
       title: document.title,
       activeSeconds: 0,
-      lastAccountingAt: Date.now()
+      lastAccountingAt: Date.now(),
+      qualified: false,
+      qualifyingPromise: null
     };
 
     currentSitePage = state;
+  }
 
-    send({
-      type: "site_page_view",
-      sitePageViewId: state.id,
-      pageId: state.pageId,
-      path: state.path,
-      title: state.title
-    });
+  async function qualifySitePage(state) {
+    if (state.qualified) return true;
+    if (state.qualifyingPromise) return state.qualifyingPromise;
+    if (state.activeSeconds < MIN_PAGE_SECONDS) return false;
+
+    const initialSeconds = Math.floor(state.activeSeconds);
+    state.activeSeconds -= initialSeconds;
+
+    state.qualifyingPromise = (async () => {
+      const success = await send({
+        type: "site_page_view",
+        sitePageViewId: state.id,
+        pageId: state.pageId,
+        path: state.path,
+        title: state.title
+      });
+
+      if (!success) {
+        state.activeSeconds += initialSeconds;
+        return false;
+      }
+
+      state.qualified = true;
+
+      const heartbeatSuccess = await send({
+        type: "site_heartbeat",
+        sitePageViewId: state.id,
+        pageId: state.pageId,
+        path: state.path,
+        title: state.title,
+        activeSeconds: initialSeconds
+      });
+
+      if (!heartbeatSuccess) {
+        state.activeSeconds += initialSeconds;
+      }
+
+      return true;
+    })();
+
+    const result = await state.qualifyingPromise;
+    state.qualifyingPromise = null;
+    return result;
   }
 
   async function flushSiteHeartbeat(state) {
-    if (!state || state.activeSeconds < HEARTBEAT_SECONDS) return;
+    if (!state || !state.qualified) return;
+    if (state.activeSeconds < HEARTBEAT_SECONDS) return;
 
     const seconds = Math.min(
       20,
@@ -530,7 +569,12 @@
 
     if (currentSitePage) {
       accountTime(currentSitePage);
-      flushSiteHeartbeat(currentSitePage);
+
+      if (!currentSitePage.qualified) {
+        qualifySitePage(currentSitePage);
+      } else {
+        flushSiteHeartbeat(currentSitePage);
+      }
     }
   }, CHECK_INTERVAL_MS);
 
@@ -579,14 +623,22 @@
       const state = currentSitePage;
       accountTime(state);
 
-      beacon({
-        type: "site_page_exit",
-        sitePageViewId: state.id,
-        pageId: state.pageId,
-        path: state.path,
-        title: state.title,
-        activeSeconds: Math.min(20, Math.floor(state.activeSeconds))
-      });
+      // Ignore very short visits. If qualification is already in flight,
+      // send the exit beacon after the page-view request was initiated.
+      if (
+        state.qualified ||
+        state.qualifyingPromise ||
+        state.activeSeconds >= MIN_PAGE_SECONDS
+      ) {
+        beacon({
+          type: "site_page_exit",
+          sitePageViewId: state.id,
+          pageId: state.pageId,
+          path: state.path,
+          title: state.title,
+          activeSeconds: Math.min(20, Math.floor(state.activeSeconds))
+        });
+      }
 
       currentSitePage = null;
     }
