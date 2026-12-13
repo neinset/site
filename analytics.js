@@ -15,7 +15,7 @@
   const HEARTBEAT_SECONDS = 15;
   const IDLE_MS = 60000;
   const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
-  const MIN_PAGE_SECONDS = 2;
+  const MIN_PAGE_SECONDS = 5;
 
   function makeId() {
     return crypto.randomUUID().replace(/-/g, "");
