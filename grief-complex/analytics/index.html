@@ -27,7 +27,6 @@
 }
 
 * { box-sizing: border-box; }
-
 html { scroll-behavior: smooth; }
 
 body {
@@ -333,7 +332,6 @@ main { padding-top: 20px; }
 /* Bar charts */
 
 .bar-list { display: grid; gap: 16px; }
-
 .bar-item { min-width: 0; }
 
 .bar-top {
@@ -441,6 +439,19 @@ td.num {
 
 td.mono { font-family: var(--mono); white-space: nowrap; }
 
+.visitor-id {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.visitor-id:hover { color: #fff; }
+
 .path {
   max-width: 380px;
   overflow: hidden;
@@ -475,6 +486,7 @@ td.mono { font-family: var(--mono); white-space: nowrap; }
 .audience-table td { overflow-wrap: anywhere; }
 .audience-device-list { display: grid; gap: 15px; }
 .audience-device-row { display: grid; gap: 6px; }
+
 .audience-device-top {
   display: flex;
   justify-content: space-between;
@@ -483,10 +495,17 @@ td.mono { font-family: var(--mono); white-space: nowrap; }
   font: 10px var(--mono);
   text-transform: uppercase;
 }
+
 .audience-device-count { color: var(--muted); white-space: nowrap; }
 .audience-device-track { height: 8px; background: #373737; }
 .audience-device-fill { height: 100%; background: var(--green); }
-.audience-empty { color: var(--muted); padding: 18px 8px; text-align: center; font: 10px var(--mono); }
+
+.audience-empty {
+  color: var(--muted);
+  padding: 18px 8px;
+  text-align: center;
+  font: 10px var(--mono);
+}
 
 /* Small breakdowns */
 
@@ -572,7 +591,10 @@ td.mono { font-family: var(--mono); white-space: nowrap; }
   color: var(--text);
 }
 
-.login-card input:focus { border-color: var(--green); outline: none; }
+.login-card input:focus {
+  border-color: var(--green);
+  outline: none;
+}
 
 .login-card button {
   width: 100%;
@@ -648,6 +670,7 @@ footer {
   <form class="login-card" id="loginForm">
     <div class="eyebrow">THE GRIEF COMPLEX / BIG SECRETS</div>
     <h2>ANALYTICS<span style="color:var(--green)">!</span></h2>
+    <p>Restricted dashboard. Enter the dashboard password configured for the analytics Worker.</p>
     <label for="password">DASHBOARD PASSWORD</label>
     <input id="password" type="password" autocomplete="current-password" required>
     <button type="submit" id="loginButton">Authenticate</button>
@@ -690,6 +713,7 @@ footer {
     <button class="tab" data-tab="phase-3">Phase 3</button>
     <button class="tab" data-tab="phase-4">Phase 4</button>
     <button class="tab" data-tab="other-pages">Other Pages</button>
+    <button class="tab" data-tab="visitors">Visitors</button>
   </nav>
 
   <div id="errorBanner" class="error-banner" role="alert"></div>
@@ -721,7 +745,7 @@ footer {
         <section class="metric">
           <div class="metric-label">Comic page views</div>
           <div class="metric-value" id="pageViews">—</div>
-          <div class="metric-note">Qualified scroll-page views</div>
+          <div class="metric-note">Qualified comic page views</div>
         </section>
         <section class="metric">
           <div class="metric-label">Returning readers</div>
@@ -956,16 +980,52 @@ footer {
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Time</th><th>Page</th><th>Active time</th><th>Device</th><th>Location</th></tr></thead>
-            <tbody id="otherActivityBody"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+            <thead><tr><th>Visitor ID</th><th>Time</th><th>Page</th><th>Active time</th><th>Device</th><th>Location</th></tr></thead>
+            <tbody id="otherActivityBody"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
           </table>
         </div>
       </section>
     </section>
 
+    <!-- VISITORS -->
+
+    <section class="view" id="view-visitors">
+      <div class="view-heading">
+        <div><h2>Visitors</h2><p>Pseudonymous browser IDs and their recorded reading history.</p></div>
+      </div>
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Visitor directory</div>
+            <div class="panel-description">One ID per browser storage profile. IDs are not real-world identities.</div>
+          </div>
+          <span class="pill">VISITORS</span>
+        </div>
+        <div class="table-tools">
+          <input class="search" id="visitorSearch" placeholder="Filter ID, location, device…" aria-label="Filter visitors">
+          <span class="table-count" id="visitorCount"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Visitor ID</th><th>Location</th><th>First seen</th><th>Last seen</th><th>Sessions</th><th>Page views</th><th>Device</th></tr></thead>
+            <tbody id="visitorsBody"><tr><td colspan="7" class="empty">Loading visitors…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel" id="visitorDetailPanel" style="margin-top:18px">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Visitor history</div>
+            <div class="panel-description" id="visitorDetailSubtitle">Select a visitor ID above to inspect their activity.</div>
+          </div>
+        </div>
+        <div id="visitorDetail"><div class="empty">No visitor selected.</div></div>
+      </section>
+    </section>
+
   </main>
 
-  <footer>NEINSET / THE GRIEF COMPLEX · ANONYMOUS AGGREGATE ANALYTICS · NO IP ADDRESSES DISPLAYED</footer>
+  <footer>NEINSET / THE GRIEF COMPLEX · PSEUDONYMOUS VISITOR ANALYTICS · APPROXIMATE NETWORK LOCATION</footer>
 </div>
 
 <script>
@@ -980,6 +1040,8 @@ footer {
   let currentTab = "overview";
   let phaseData = {};
   let otherPageRows = [];
+  let visitorRows = [];
+  let visitorsLoaded = false;
 
   const $ = id => document.getElementById(id);
 
@@ -1120,6 +1182,10 @@ footer {
     if (tabName === "other-pages" && !window.otherPagesLoaded) {
       loadOtherPages();
     }
+
+    if (tabName === "visitors" && !visitorsLoaded) {
+      loadVisitors();
+    }
   }
 
   $("tabs").addEventListener("click", event => {
@@ -1140,12 +1206,14 @@ footer {
 
     window.otherPagesLoaded = false;
     phaseData = {};
+    visitorsLoaded = false;
     loadDashboard();
   });
 
   $("refreshButton").addEventListener("click", () => {
     window.otherPagesLoaded = false;
     phaseData = {};
+    visitorsLoaded = false;
     loadDashboard();
   });
 
@@ -1259,7 +1327,6 @@ footer {
           <div class="bar-meta">
             ${number(row.sessions)} sessions
             · ${seconds(row.average_reading_seconds)} average reading time
-            · ${Math.round(numeric(row.average_scroll_percent))}% average scroll
           </div>
         </div>
       `;
@@ -1321,53 +1388,35 @@ footer {
     `).join("");
   }
 
-  function renderPhasePageTable(phase, rows) {
-    const root = $(`phase-${phase}-pages`);
-
-    if (!rows.length) {
-      root.innerHTML = '<tr><td colspan="5" class="empty">No page views recorded for this phase in this period.</td></tr>';
-      return;
-    }
-
-    root.innerHTML = [...rows]
-      .sort((a, b) => numeric(b.page_views) - numeric(a.page_views))
-      .map(row => `
-        <tr>
-          <td>
-            <div class="path">${esc(pageName(row))}</div>
-            <div class="subpath">${esc(pagePath(row))}</div>
-          </td>
-          <td class="num">${number(row.page_views)}</td>
-          <td class="num">${number(row.sessions)}</td>
-          <td class="num">${seconds(row.average_reading_seconds)}</td>
-          <td class="num">${Math.round(numeric(row.average_scroll_percent))}%</td>
-        </tr>
-      `).join("");
-  }
-
   function renderComicActivity(rootId, rows) {
     const root = $(rootId);
 
     if (!rows.length) {
-      root.innerHTML = '<tr><td colspan="6" class="empty">No recent activity recorded in this period.</td></tr>';
+      root.innerHTML = '<tr><td colspan="8" class="empty">No individual page views recorded in this period. New query-page tracking will appear here after deployment.</td></tr>';
       return;
     }
 
-    root.innerHTML = rows.slice(0, 50).map(row => {
+    root.innerHTML = rows.slice(0, 200).map(row => {
       const location = [row.city, row.region, row.country].filter(Boolean).join(", ") || "Unknown";
-      const page = row.page_title || row.page_path || `Page ${row.page_number ?? ""}`;
+      const page = row.phase && row.page_number
+        ? `Phase ${row.phase} · Page ${row.page_number}`
+        : (row.page_title || row.page_path || "Unknown page");
+      const visitor = String(row.visitor_id || "");
+      const shortId = visitor ? visitor.slice(0, 8).toUpperCase() : "UNKNOWN";
 
       return `
         <tr>
-          <td class="mono">${date(row.started_at || row.created_at || row.timestamp)}</td>
+          <td class="mono"><button class="visitor-id" data-visitor-id="${esc(visitor)}" title="Open visitor ${esc(visitor)}">${esc(shortId)}</button></td>
+          <td>${esc(location)}</td>
           <td>
             <div class="path">${esc(page)}</div>
             <div class="subpath">${esc(row.page_path || "")}</div>
           </td>
-          <td class="mono">P${esc(row.phase ?? "—")}</td>
+          <td class="mono">${date(row.started_at)}</td>
           <td class="num">${seconds(row.active_seconds)}</td>
-          <td class="num">${Math.round(numeric(row.max_scroll_percent ?? row.scroll_percent))}%</td>
-          <td>${esc(location)}</td>
+          <td>${esc(row.device_type || "Unknown")}</td>
+          <td>${esc(row.browser || "Unknown")}</td>
+          <td class="mono" title="${esc(row.session_id || "")}">${esc(String(row.session_id || "").slice(0, 8).toUpperCase() || "—")}</td>
         </tr>
       `;
     }).join("");
@@ -1380,7 +1429,7 @@ footer {
         <section class="metric primary">
           <div class="metric-label">Page views</div>
           <div class="metric-value" id="p${phase}-views">—</div>
-          <div class="metric-note">Qualified page views</div>
+          <div class="metric-note">Qualified individual page views</div>
         </section>
         <section class="metric">
           <div class="metric-label">Sessions</div>
@@ -1390,53 +1439,23 @@ footer {
         <section class="metric">
           <div class="metric-label">Average reading time</div>
           <div class="metric-value" id="p${phase}-time">—</div>
-          <div class="metric-note">Per page view</div>
-        </section>
-        <section class="metric">
-          <div class="metric-label">Average scroll</div>
-          <div class="metric-value" id="p${phase}-scroll">—</div>
-          <div class="metric-note">Recorded scroll depth</div>
+          <div class="metric-note">Per recorded page view</div>
         </section>
       </div>
 
-      <div class="section-label">Page performance</div>
+      <div class="section-label">Individual reading activity</div>
       <section class="panel">
         <div class="panel-head">
           <div>
-            <div class="panel-title">Pages in Phase ${phase}</div>
-            <div class="panel-description">Ranked by qualified page views.</div>
+            <div class="panel-title">Who read which pages</div>
+            <div class="panel-description">Chronological page views with visitor ID, approximate location, and session information.</div>
           </div>
-          <span class="pill">PAGE DETAIL</span>
+          <span class="pill">LATEST 200</span>
         </div>
         <div class="table-wrap">
           <table>
-            <thead>
-              <tr><th>Page</th><th>Views</th><th>Sessions</th><th>Avg. time</th><th>Avg. scroll</th></tr>
-            </thead>
-            <tbody id="phase-${phase}-pages">
-              <tr><td colspan="5" class="empty">Loading phase data…</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <div class="section-label">Recent activity</div>
-      <section class="panel">
-        <div class="panel-head">
-          <div>
-            <div class="panel-title">Latest Phase ${phase} activity</div>
-            <div class="panel-description">Latest recorded page views for this phase.</div>
-          </div>
-          <span class="pill">LATEST 50</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Time</th><th>Page</th><th>Phase</th><th>Active time</th><th>Scroll</th><th>Location</th></tr>
-            </thead>
-            <tbody id="phase-${phase}-activity">
-              <tr><td colspan="6" class="empty">Loading activity…</td></tr>
-            </tbody>
+            <thead><tr><th>Visitor ID</th><th>Location</th><th>Page</th><th>Started</th><th>Active time</th><th>Device</th><th>Browser</th><th>Session</th></tr></thead>
+            <tbody id="phase-${phase}-activity"><tr><td colspan="8" class="empty">Loading activity…</td></tr></tbody>
           </table>
         </div>
       </section>
@@ -1450,52 +1469,22 @@ footer {
   async function loadPhase(phase) {
     if (!token) return;
 
-    const tab = `phase-${phase}`;
-    const target = $(`${tab}-content`);
-
-    target.querySelector(`#phase-${phase}-pages`).innerHTML =
-      '<tr><td colspan="5" class="empty">Loading page data…</td></tr>';
+    const root = $(`phase-${phase}-activity`);
+    root.innerHTML = '<tr><td colspan="8" class="empty">Loading individual reading activity…</td></tr>';
 
     try {
-      const suffix = `?days=${days}&phase=${phase}`;
-
-      const [pagesResult, activityResult] = await Promise.all([
-        request(`/dashboard/pages${suffix}`),
-        request(`/dashboard/activity${suffix}`)
-      ]);
-
-      const pages = pagesResult.pages || [];
-      const activity = activityResult.activity || [];
-
-      const summary = pages.reduce((acc, row) => {
-        acc.views += numeric(row.page_views);
-        acc.sessions += numeric(row.sessions);
-        acc.timeWeighted += numeric(row.average_reading_seconds) * numeric(row.page_views);
-        acc.scrollWeighted += numeric(row.average_scroll_percent) * numeric(row.page_views);
-        acc.weight += numeric(row.page_views);
-        return acc;
-      }, { views: 0, sessions: 0, timeWeighted: 0, scrollWeighted: 0, weight: 0 });
-
-      // Use the phase-level endpoint values when available.
+      const result = await request(`/dashboard/activity?days=${days}&phase=${phase}`);
+      const activity = result.activity || [];
       const phaseSummary = (window.phaseSummaries || []).find(row => numeric(row.phase) === phase);
 
-      setMetric(`p${phase}-views`, number(phaseSummary?.page_views ?? summary.views));
-      setMetric(`p${phase}-sessions`, number(phaseSummary?.sessions ?? summary.sessions));
-      setMetric(`p${phase}-time`, seconds(phaseSummary?.average_reading_seconds ??
-        (summary.weight ? summary.timeWeighted / summary.weight : 0)));
-      setMetric(`p${phase}-scroll`,
-        `${Math.round(numeric(phaseSummary?.average_scroll_percent ??
-          (summary.weight ? summary.scrollWeighted / summary.weight : 0)))}%`);
+      setMetric(`p${phase}-views`, number(phaseSummary?.page_views ?? activity.length));
+      setMetric(`p${phase}-sessions`, number(phaseSummary?.sessions ?? new Set(activity.map(row => row.session_id)).size));
+      setMetric(`p${phase}-time`, seconds(phaseSummary?.average_reading_seconds));
 
-      renderPhasePageTable(phase, pages);
       renderComicActivity(`phase-${phase}-activity`, activity);
-
-      phaseData[phase] = { pages, activity };
+      phaseData[phase] = { activity };
     } catch (error) {
-      if (token) {
-        $(`phase-${phase}-pages`).innerHTML =
-          `<tr><td colspan="5" class="empty">${esc(error.message)}</td></tr>`;
-      }
+      root.innerHTML = `<tr><td colspan="8" class="empty">${esc(error.message)}</td></tr>`;
     }
   }
 
@@ -1528,8 +1517,10 @@ footer {
     $("otherActivityBody").innerHTML = rows.length
       ? rows.slice(0, 50).map(row => {
           const location = [row.city, row.region, row.country].filter(Boolean).join(", ") || "Unknown";
+          const visitor = String(row.visitor_id || "");
           return `
             <tr>
+              <td class="mono"><button class="visitor-id" data-visitor-id="${esc(visitor)}" title="Open visitor ${esc(visitor)}">${esc(visitor.slice(0, 8).toUpperCase() || "UNKNOWN")}</button></td>
               <td class="mono">${date(row.started_at || row.viewed_at || row.created_at || row.timestamp)}</td>
               <td>
                 <div class="path">${esc(pageName(row))}</div>
@@ -1541,8 +1532,125 @@ footer {
             </tr>
           `;
         }).join("")
-      : '<tr><td colspan="5" class="empty">No ordinary page activity recorded in this period.</td></tr>';
+      : '<tr><td colspan="6" class="empty">No ordinary page activity recorded in this period.</td></tr>';
   }
+
+  function renderVisitors(rows) {
+    const query = $("visitorSearch").value.trim().toLowerCase();
+    const filtered = rows.filter(row => {
+      const location = [row.city, row.region, row.country].filter(Boolean).join(", ");
+      return `${row.visitor_id} ${location} ${row.device_type || ""} ${row.browser || ""}`.toLowerCase().includes(query);
+    });
+
+    $("visitorCount").textContent = `${filtered.length} VISITORS`;
+    $("visitorsBody").innerHTML = filtered.length ? filtered.map(row => {
+      const location = [row.city, row.region, row.country].filter(Boolean).join(", ") || "Unknown";
+      const id = String(row.visitor_id || "");
+      return `
+        <tr>
+          <td class="mono"><button class="visitor-id" data-visitor-id="${esc(id)}" title="Open visitor ${esc(id)}">${esc(id.slice(0, 8).toUpperCase())}</button></td>
+          <td>${esc(location)}</td>
+          <td class="mono">${date(row.first_seen_at)}</td>
+          <td class="mono">${date(row.last_seen_at)}</td>
+          <td class="num">${number(row.period_sessions)}</td>
+          <td class="num">${number(row.page_views)}</td>
+          <td>${esc(row.device_type || "Unknown")}</td>
+        </tr>
+      `;
+    }).join("") : '<tr><td colspan="7" class="empty">No matching visitors in this period.</td></tr>';
+  }
+
+  async function loadVisitors() {
+    if (!token) return;
+    $("visitorsBody").innerHTML = '<tr><td colspan="7" class="empty">Loading visitor directory…</td></tr>';
+
+    try {
+      const result = await request(`/dashboard/visitors?days=${days}`);
+      visitorRows = result.visitors || [];
+      renderVisitors(visitorRows);
+      visitorsLoaded = true;
+    } catch (error) {
+      $("visitorsBody").innerHTML = `<tr><td colspan="7" class="empty">${esc(error.message)}</td></tr>`;
+    }
+  }
+
+  async function loadVisitorDetail(visitorId) {
+    const root = $("visitorDetail");
+    $("visitorDetailSubtitle").textContent = `Loading ${visitorId.slice(0, 8).toUpperCase()}…`;
+    root.innerHTML = '<div class="empty">Loading visitor history…</div>';
+
+    try {
+      const result = await request(`/dashboard/visitor?days=${days}&visitorId=${encodeURIComponent(visitorId)}`);
+      const visitor = result.visitor || {};
+      const sessions = result.sessions || [];
+      const pages = result.pages || [];
+      const sitePages = result.sitePages || [];
+      const pdfs = result.pdfs || [];
+
+      $("visitorDetailSubtitle").textContent = `${visitor.visitor_id} · First seen ${date(visitor.first_seen_at)} · Last seen ${date(visitor.last_seen_at)} · ${number(visitor.sessions_count)} lifetime sessions`;
+
+      const sessionRows = sessions.length ? sessions.map(row => `
+        <tr>
+          <td class="mono">${date(row.started_at)}</td>
+          <td class="mono">${date(row.last_seen_at)}</td>
+          <td>${esc([row.city, row.region, row.country].filter(Boolean).join(", ") || "Unknown")}</td>
+          <td>${esc(row.device_type || "Unknown")} / ${esc(row.browser || "Unknown")} / ${esc(row.operating_system || "Unknown")}</td>
+          <td><div>${esc(row.landing_path || "—")}</div><div class="subpath">${esc(row.referrer || "No referrer")}</div></td>
+          <td class="num">${seconds(row.total_active_seconds)}</td>
+        </tr>
+      `).join("") : '<tr><td colspan="6" class="empty">No sessions in this date range.</td></tr>';
+
+      const pageRows = pages.length ? pages.map(row => `
+        <tr>
+          <td class="mono">${date(row.started_at)}</td>
+          <td>${esc(row.phase && row.page_number ? `Phase ${row.phase} · Page ${row.page_number}` : (row.page_title || row.page_path || "Unknown page"))}<div class="subpath">${esc(row.page_path || "")}</div></td>
+          <td class="num">${seconds(row.active_seconds)}</td>
+          <td>${esc([row.city, row.region, row.country].filter(Boolean).join(", ") || "Unknown")}</td>
+          <td>${esc(row.device_type || "Unknown")} / ${esc(row.browser || "Unknown")}</td>
+          <td class="mono" title="${esc(row.session_id)}">${esc(String(row.session_id || "").slice(0, 8).toUpperCase())}</td>
+        </tr>
+      `).join("") : '<tr><td colspan="6" class="empty">No comic page views in this date range.</td></tr>';
+
+      const sitePageRows = sitePages.length ? sitePages.map(row => `
+        <tr>
+          <td class="mono">${date(row.started_at)}</td>
+          <td>${esc(row.page_title || row.page_path || "Website page")}<div class="subpath">${esc(row.page_path || "")}</div></td>
+          <td class="num">${seconds(row.active_seconds)}</td>
+          <td>${esc([row.city, row.region, row.country].filter(Boolean).join(", ") || "Unknown")}</td>
+          <td>${esc(row.device_type || "Unknown")} / ${esc(row.browser || "Unknown")}</td>
+          <td class="mono" title="${esc(row.session_id)}">${esc(String(row.session_id || "").slice(0, 8).toUpperCase())}</td>
+        </tr>
+      `).join("") : '<tr><td colspan="6" class="empty">No ordinary website page views in this date range.</td></tr>';
+
+      const pdfRows = pdfs.length ? pdfs.map(row => `
+        <tr><td class="mono">${date(row.clicked_at)}</td><td>${esc(row.pdf_id)}</td><td>P${esc(row.phase)}</td><td>${esc(row.pdf_path)}</td></tr>
+      `).join("") : '<tr><td colspan="4" class="empty">No PDF clicks in this date range.</td></tr>';
+
+      root.innerHTML = `
+        <div class="section-label">Sessions (${number(sessions.length)})</div>
+        <div class="table-wrap"><table><thead><tr><th>Started</th><th>Last seen</th><th>Location</th><th>Device / browser / OS</th><th>Landing page / referrer</th><th>Active time</th></tr></thead><tbody>${sessionRows}</tbody></table></div>
+        <div class="section-label">Comic page history (${number(pages.length)})</div>
+        <div class="table-wrap"><table><thead><tr><th>Started</th><th>Page</th><th>Active time</th><th>Location</th><th>Device / browser</th><th>Session</th></tr></thead><tbody>${pageRows}</tbody></table></div>
+        <div class="section-label">Other website pages (${number(sitePages.length)})</div>
+        <div class="table-wrap"><table><thead><tr><th>Started</th><th>Page</th><th>Active time</th><th>Location</th><th>Device / browser</th><th>Session</th></tr></thead><tbody>${sitePageRows}</tbody></table></div>
+        <div class="section-label">PDF clicks (${number(pdfs.length)})</div>
+        <div class="table-wrap"><table><thead><tr><th>Clicked</th><th>PDF</th><th>Phase</th><th>Path</th></tr></thead><tbody>${pdfRows}</tbody></table></div>
+      `;
+    } catch (error) {
+      $("visitorDetailSubtitle").textContent = "Could not load visitor history.";
+      root.innerHTML = `<div class="empty">${esc(error.message)}</div>`;
+    }
+  }
+
+  $("visitorSearch").addEventListener("input", () => renderVisitors(visitorRows));
+
+  document.addEventListener("click", event => {
+    const button = event.target.closest("[data-visitor-id]");
+    if (!button) return;
+    const visitorId = button.dataset.visitorId;
+    if (currentTab !== "visitors") activateTab("visitors");
+    loadVisitorDetail(visitorId);
+  });
 
   $("otherSearch").addEventListener("input", () => renderOtherPages(otherPageRows));
 
@@ -1579,7 +1687,7 @@ footer {
       $("otherPagesBody").innerHTML =
         `<tr><td colspan="4" class="empty">${esc(error.message)}</td></tr>`;
       $("otherActivityBody").innerHTML =
-        `<tr><td colspan="5" class="empty">${esc(error.message)}</td></tr>`;
+        `<tr><td colspan="6" class="empty">${esc(error.message)}</td></tr>`;
     }
   }
 
@@ -1639,6 +1747,9 @@ footer {
       } else if (currentTab === "other-pages") {
         window.otherPagesLoaded = false;
         await loadOtherPages();
+      } else if (currentTab === "visitors") {
+        visitorsLoaded = false;
+        await loadVisitors();
       }
 
       // Clear stale phase data so a later tab visit fetches the selected date range.
