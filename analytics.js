@@ -1,4 +1,3 @@
-```javascript
 (() => {
   "use strict";
 
@@ -135,11 +134,7 @@
 
     initialized = true;
 
-    // The arrow-key reader uses /phase-N.html?page=X. Detect it before
-    // ordinary-page tracking so these visits enter page_views, not site_page_views.
-    if (getQueryReaderInfo()) {
-      startQueryReaderTracking();
-    } else if (document.querySelector(SELECTOR)) {
+    if (document.querySelector(SELECTOR)) {
       startComicTracking();
     } else {
       startSitePageTracking();
@@ -333,47 +328,6 @@
       number: Number(element.dataset.pageNumber) || null,
       element
     };
-  }
-
-  // The page-by-page reader uses URLs such as /phase-1.html?page=3.
-  // Give each query-string page its own comic page ID and page_view record.
-  function getQueryReaderInfo() {
-    const match = location.pathname.match(/\/phase-([1-4])\.html$/i);
-    if (!match) return null;
-
-    const phase = match[1];
-    const requested = Number(new URL(location.href).searchParams.get("page") || 1);
-    const number = Number.isInteger(requested) && requested > 0 && requested < 10000
-      ? requested
-      : 1;
-
-    return {
-      id: `phase:${phase}:page:${number}`,
-      phase,
-      number
-    };
-  }
-
-  function startQueryReaderTracking() {
-    const syncPage = () => {
-      const info = getQueryReaderInfo();
-      if (info) changeComicPage(info);
-    };
-
-    // Initial page, browser back/forward, and history-based reader navigation.
-    syncPage();
-    window.addEventListener("popstate", syncPage);
-
-    ["pushState", "replaceState"].forEach(method => {
-      const original = history[method];
-      if (typeof original !== "function") return;
-
-      history[method] = function (...args) {
-        const result = original.apply(this, args);
-        syncPage();
-        return result;
-      };
-    });
   }
 
   function getScrollPercent(state) {

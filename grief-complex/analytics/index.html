@@ -712,7 +712,6 @@ footer {
     <button class="tab" data-tab="phase-2">Phase 2</button>
     <button class="tab" data-tab="phase-3">Phase 3</button>
     <button class="tab" data-tab="phase-4">Phase 4</button>
-    <button class="tab" data-tab="page-by-page">Page-by-Page</button>
     <button class="tab" data-tab="other-pages">Other Pages</button>
     <button class="tab" data-tab="visitors">Visitors</button>
   </nav>
@@ -918,111 +917,6 @@ footer {
       </div>
       <div id="phase-4-content"></div>
     </section>
-
-    <!-- PAGE-BY-PAGE READER -->
-
-<section class="view" id="view-page-by-page">
-  <div class="view-heading">
-    <div>
-      <h2>Page-by-Page</h2>
-      <p>Individual page readership for the arrow-key reader.</p>
-    </div>
-  </div>
-
-  <div class="section-label">Reader statistics</div>
-
-  <div class="grid">
-    <section class="metric primary">
-      <div class="metric-label">Page views</div>
-      <div class="metric-value" id="readerPageViews">—</div>
-      <div class="metric-note">Qualified individual page views</div>
-    </section>
-
-    <section class="metric">
-      <div class="metric-label">Distinct pages</div>
-      <div class="metric-value" id="readerPageCount">—</div>
-      <div class="metric-note">Individual comic pages visited</div>
-    </section>
-
-    <section class="metric">
-      <div class="metric-label">Sessions</div>
-      <div class="metric-value" id="readerPageSessions">—</div>
-      <div class="metric-note">Sessions represented in page views</div>
-    </section>
-
-    <section class="metric">
-      <div class="metric-label">Total active time</div>
-      <div class="metric-value" id="readerPageTime">—</div>
-      <div class="metric-note">Recorded reading time</div>
-    </section>
-  </div>
-
-  <div class="section-label">Individual page performance</div>
-
-  <section class="panel">
-    <div class="panel-head">
-      <div>
-        <div class="panel-title">Which pages are being read?</div>
-        <div class="panel-description">
-          Pages are sorted numerically within each phase.
-        </div>
-      </div>
-      <span class="pill">PAGE DATA</span>
-    </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Phase</th>
-            <th>Page</th>
-            <th>Views</th>
-            <th>Sessions</th>
-            <th>Average time</th>
-            <th>Total time</th>
-          </tr>
-        </thead>
-        <tbody id="readerPagesBody">
-          <tr><td colspan="6" class="empty">Loading page data…</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <div class="section-label">Recent individual reading activity</div>
-
-  <section class="panel">
-    <div class="panel-head">
-      <div>
-        <div class="panel-title">Who read which pages?</div>
-        <div class="panel-description">
-          Individual visits, including visitor IDs, locations, and session information.
-        </div>
-      </div>
-      <span class="pill">LATEST 200</span>
-    </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Visitor ID</th>
-            <th>Location</th>
-            <th>Page</th>
-            <th>Started</th>
-            <th>Active time</th>
-            <th>Device</th>
-            <th>Browser</th>
-            <th>Session</th>
-          </tr>
-        </thead>
-        <tbody id="readerActivityBody">
-          <tr><td colspan="8" class="empty">Loading activity…</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-</section>
 
     <!-- OTHER PAGES -->
 
@@ -1289,10 +1183,6 @@ footer {
       loadOtherPages();
     }
 
-    if (tabName === "page-by-page" && !window.readerPagesLoaded) {
-      loadReaderPages();
-    }
-
     if (tabName === "visitors" && !visitorsLoaded) {
       loadVisitors();
     }
@@ -1315,7 +1205,6 @@ footer {
     });
 
     window.otherPagesLoaded = false;
-    window.readerPagesLoaded = false;
     phaseData = {};
     visitorsLoaded = false;
     loadDashboard();
@@ -1323,7 +1212,6 @@ footer {
 
   $("refreshButton").addEventListener("click", () => {
     window.otherPagesLoaded = false;
-    window.readerPagesLoaded = false;
     phaseData = {};
     visitorsLoaded = false;
     loadDashboard();
@@ -1766,82 +1654,6 @@ footer {
 
   $("otherSearch").addEventListener("input", () => renderOtherPages(otherPageRows));
 
-function isArrowReaderPath(value) {
-  const path = String(value || "").split("?")[0].split("#")[0];
-
-  return /\/phase-[1-4]\.html$/i.test(path);
-}
-
-async function loadReaderPages() {
-  if (!token) return;
-
-  $("readerPagesBody").innerHTML =
-    '<tr><td colspan="6" class="empty">Loading page statistics…</td></tr>';
-
-  $("readerActivityBody").innerHTML =
-    '<tr><td colspan="8" class="empty">Loading reading activity…</td></tr>';
-
-  try {
-    const [pageResult, activityResult] = await Promise.all([
-      request(`/dashboard/pages?days=${days}`),
-      request(`/dashboard/activity?days=${days}`)
-    ]);
-
-    const pages = (pageResult.pages || [])
-      .filter(row => isArrowReaderPath(row.page_path))
-      .sort((a, b) =>
-        numeric(a.phase) - numeric(b.phase) ||
-        numeric(a.page_number) - numeric(b.page_number)
-      );
-
-    const activity = (activityResult.activity || [])
-      .filter(row => isArrowReaderPath(row.page_path));
-
-    const totalViews = pages.reduce(
-      (sum, row) => sum + numeric(row.page_views),
-      0
-    );
-
-    const totalTime = pages.reduce(
-      (sum, row) => sum + numeric(row.total_reading_seconds),
-      0
-    );
-
-    const sessions = new Set(
-      activity.map(row => row.session_id).filter(Boolean)
-    );
-
-    setMetric("readerPageViews", number(totalViews));
-    setMetric("readerPageCount", number(pages.length));
-    setMetric("readerPageSessions", number(sessions.size));
-    setMetric("readerPageTime", seconds(totalTime));
-
-    $("readerPagesBody").innerHTML = pages.length
-      ? pages.map(row => `
-          <tr>
-            <td class="mono">Phase ${esc(row.phase)}</td>
-            <td class="mono">${esc(row.page_number ?? "—")}</td>
-            <td class="num">${number(row.page_views)}</td>
-            <td class="num">${number(row.sessions)}</td>
-            <td class="num">${seconds(row.average_reading_seconds)}</td>
-            <td class="num">${seconds(row.total_reading_seconds)}</td>
-          </tr>
-        `).join("")
-      : '<tr><td colspan="6" class="empty">No individual arrow-reader page views recorded in this period.</td></tr>';
-
-    renderComicActivity("readerActivityBody", activity);
-
-    window.readerPagesLoaded = true;
-
-  } catch (error) {
-    $("readerPagesBody").innerHTML =
-      `<tr><td colspan="6" class="empty">${esc(error.message)}</td></tr>`;
-
-    $("readerActivityBody").innerHTML =
-      `<tr><td colspan="8" class="empty">${esc(error.message)}</td></tr>`;
-  }
-}
-
   async function loadOtherPages() {
     if (!token) return;
 
@@ -1850,19 +1662,8 @@ async function loadReaderPages() {
 
     try {
       const result = await request(`/dashboard/site-pages?days=${days}`);
-      const pages = (result.pages || []).filter(row =>
-        !isArrowReaderPath(row.page_path) &&
-        !/\/phase-[1-4]-scroll\.html$/i.test(
-          String(row.page_path || "").split("?")[0].split("#")[0]
-        )
-      );
-
-      const activity = (result.activity || []).filter(row =>
-        !isArrowReaderPath(row.page_path) &&
-        !/\/phase-[1-4]-scroll\.html$/i.test(
-          String(row.page_path || "").split("?")[0].split("#")[0]
-        )
-      );
+      const pages = result.pages || [];
+      const activity = result.activity || [];
 
       otherPageRows = pages;
 
@@ -1943,12 +1744,9 @@ async function loadReaderPages() {
       if (currentTab.startsWith("phase-")) {
         const phase = Number(currentTab.split("-")[1]);
         await loadPhase(phase);
-    } else if (currentTab === "page-by-page") {
-      window.readerPagesLoaded = false;
-      await loadReaderPages();
-    } else if (currentTab === "other-pages") {
-      window.otherPagesLoaded = false;
-      await loadOtherPages();
+      } else if (currentTab === "other-pages") {
+        window.otherPagesLoaded = false;
+        await loadOtherPages();
       } else if (currentTab === "visitors") {
         visitorsLoaded = false;
         await loadVisitors();
